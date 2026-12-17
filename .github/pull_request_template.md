@@ -1,7 +1,7 @@
 ## Shortcut Task
 
-**Task ID:** SC-___
-**Link:** [SC-___](https://drobko-bohdan.atlassian.net/browse/SC-)
+**Task ID:** SP-___
+**Link:** [SP-___](https://drobko-bohdan.atlassian.net/browse/SC-)
 
 ---
 
