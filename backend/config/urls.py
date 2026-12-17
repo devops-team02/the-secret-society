@@ -23,6 +23,7 @@ def health_db(request):
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("health", health_check),
     path("api/health/", health_check, name="health-check"),
     path("api/health-db/", health_db, name="health-db"),
 ]
