@@ -1,7 +1,7 @@
 ## Shortcut Task
 
 **Task ID:** SP-___
-**Link:** [SP-___](https://drobko-bohdan.atlassian.net/browse/SC-)
+**Link:** [SP-___](https://drobko-bohdan.atlassian.net/browse/SP-)
 
 ---
 
@@ -17,12 +17,12 @@
 
 <!-- Mark the type of change -->
 
-- [ ] Bug fix 
-- [ ] New feature 
-- [ ] Refactor 
-- [ ] Database migration 
-- [ ] Infrastructure 
-- [ ] Documentation 
+- [ ] Bug fix
+- [ ] New feature
+- [ ] Refactor
+- [ ] Database migration
+- [ ] Infrastructure
+- [ ] Documentation
 
 ---
 
