@@ -5,5 +5,5 @@ variable "region" {
 
 variable "team_members" {
   type    = set(string)
-  default = ["ivanna", "denys", "dmytro", "volodymyr", "vasyl", "mykhailo"]
+  default = ["ivanna", "denys", "dmytro", "volodymyr", "vasyl", "Mykhailo"]
 }
