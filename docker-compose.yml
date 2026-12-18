@@ -1,0 +1,54 @@
+services:
+  loadbalancer:
+    build: ./loadbalancer
+    ports:
+      - "80:80"
+    depends_on:
+      - frontend1
+      - frontend2
+    volumes:
+      - images:/media/images:ro
+
+  frontend1:
+    build: ./frontend
+    depends_on:
+      - backend1
+      - backend2
+
+  frontend2:
+    build: ./frontend
+    depends_on:
+      - backend1
+      - backend2
+
+  backend1:
+    build: ./backend
+    env_file: .env
+    volumes:
+      - images:/media/images
+
+  backend2:
+    build: ./backend
+    env_file: .env
+    volumes:
+      - images:/media/images
+
+  mailer:
+    build: ./mailer
+
+  postgresql:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U ${DB_USER} -d ${DB_NAME}
+      interval: 5s
+      retries: 10
+
+volumes:
+  db_data:
+  images:
