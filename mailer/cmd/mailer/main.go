@@ -4,8 +4,21 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"net/smtp"
 	"os"
 )
+
+func sendMail(to, subject, body string) error {
+	host := os.Getenv("SMTP_HOST")
+	port := os.Getenv("SMTP_PORT")
+	user := os.Getenv("SMTP_USER")
+	pass := os.Getenv("SMTP_PASS")
+
+	auth := smtp.PlainAuth("", user, pass, host)
+	msg := []byte("To: " + to + "\r\nSubject: " + subject + "\r\n\r\n" + body)
+	err := smtp.SendMail(host+":"+port, auth, user, []string{to}, msg)
+	return err
+}
 
 func health(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("ok"))
@@ -28,7 +41,13 @@ func registration(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "email and link are required", http.StatusBadRequest)
 		return
 	}
-	slog.Info("registration email", "email", req.Email)
+
+	if err := sendMail(req.Email, "Confirm your registration", "Click to confirm: "+req.Link); err != nil {
+		slog.Error("send failed", "error", err)
+		http.Error(w, "could not send email", http.StatusInternalServerError)
+		return
+	}
+
 	w.WriteHeader(http.StatusAccepted)
 }
 
