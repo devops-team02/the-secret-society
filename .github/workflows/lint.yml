@@ -56,5 +56,8 @@ jobs:
           docker version
           docker compose version
 
+      - name: Prepare environment file
+        run: cp .env.example .env
+
       - name: Run all lint checks
         run: pre-commit run --all-files --show-diff-on-failure
