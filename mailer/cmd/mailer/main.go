@@ -21,7 +21,9 @@ func sendMail(to, subject, body string) error {
 }
 
 func health(w http.ResponseWriter, r *http.Request) {
-	w.Write([]byte("ok"))
+	if _, err := w.Write([]byte("ok")); err != nil {
+		slog.Error("writing health response failed", "error", err)
+	}
 }
 
 func announcement(w http.ResponseWriter, r *http.Request) {

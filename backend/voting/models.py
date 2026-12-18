@@ -1,4 +1,5 @@
 import uuid
+
 from django.db import models
 
 
@@ -34,6 +35,9 @@ class Voting(models.Model):
     class Meta:
         db_table = "votings"
 
+    def __str__(self):
+        return f"{self.get_voting_type_display()} vote {self.pk}"
+
 
 class Vote(models.Model):
     class Choice(models.TextChoices):
@@ -54,6 +58,9 @@ class Vote(models.Model):
         db_table = "votes"
         unique_together = ("voting", "voter")
 
+    def __str__(self):
+        return f"Vote {self.pk}"
+
 
 class ArchitectsHall(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -67,3 +74,6 @@ class ArchitectsHall(models.Model):
 
     class Meta:
         db_table = "architects_hall"
+
+    def __str__(self):
+        return self.title

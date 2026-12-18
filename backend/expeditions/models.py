@@ -1,4 +1,5 @@
 import uuid
+
 from django.db import models
 
 
@@ -33,6 +34,9 @@ class Expedition(models.Model):
     class Meta:
         db_table = "expeditions"
 
+    def __str__(self):
+        return self.title
+
 
 class ExpeditionParticipant(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -40,13 +44,18 @@ class ExpeditionParticipant(models.Model):
         Expedition, on_delete=models.CASCADE, related_name="participants"
     )
     user = models.ForeignKey(
-        "users.User", on_delete=models.CASCADE, related_name="expedition_memberships"
+        "users.User",
+        on_delete=models.CASCADE,
+        related_name="expedition_memberships",
     )
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = "expedition_participants"
         unique_together = ("expedition", "user")
+
+    def __str__(self):
+        return f"User {self.user_id} in expedition {self.expedition_id}"
 
 
 class ItemCatalog(models.Model):
@@ -69,6 +78,9 @@ class ItemCatalog(models.Model):
     class Meta:
         db_table = "item_catalog"
 
+    def __str__(self):
+        return self.name
+
 
 class UserCollection(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -83,3 +95,6 @@ class UserCollection(models.Model):
 
     class Meta:
         db_table = "user_collections"
+
+    def __str__(self):
+        return f"Item {self.item_id} for user {self.user_id}"
