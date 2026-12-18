@@ -2,7 +2,7 @@ FROM golang:1.27-alpine AS build
 
 WORKDIR /src
 COPY . .
-RUN go build -o /mailer .
+RUN go build -o /mailer ./cmd/mailer
 
 FROM alpine:3.24
 
