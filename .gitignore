@@ -251,3 +251,15 @@ media/
 # OS files
 .DS_Store
 Thumbs.db
+
+
+# terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan.json
+*_override.tf
+*_override.tf.json
+crash.log
+crash.*.log
