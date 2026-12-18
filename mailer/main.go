@@ -7,7 +7,9 @@ import (
 )
 
 func health(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprint(w, "ok")
+	if _, err := fmt.Fprint(w, "ok"); err != nil {
+		log.Printf("writing health response: %v", err)
+	}
 }
 
 func main() {
