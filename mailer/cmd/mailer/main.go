@@ -24,6 +24,34 @@ func health(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("ok"))
 }
 
+func announcement(w http.ResponseWriter, r *http.Request) {
+	type announcementRequest struct {
+		Emails  []string `json:"emails"`
+		Subject string   `json:"subject"`
+		Text    string   `json:"text"`
+	}
+	var req announcementRequest
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid json", http.StatusBadRequest)
+		return
+	}
+
+	if len(req.Emails) == 0 || req.Subject == "" || req.Text == "" {
+		http.Error(w, "email, subject, and message are required", http.StatusBadRequest)
+		return
+	}
+
+	for _, email := range req.Emails {
+		if err := sendMail(email, req.Subject, req.Text); err != nil {
+			slog.Error("send failed", "error", err)
+			http.Error(w, "could not send email", http.StatusInternalServerError)
+			return
+		}
+	}
+	w.WriteHeader(http.StatusAccepted)
+}
+
 func registration(w http.ResponseWriter, r *http.Request) {
 	type registrationRequest struct {
 		Email string `json:"email"`
@@ -55,6 +83,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", health)
 	mux.HandleFunc("POST /mail/registration", registration)
+	mux.HandleFunc("POST /mail/announcement", announcement)
 
 	port := os.Getenv("PORT")
 	if port == "" {
