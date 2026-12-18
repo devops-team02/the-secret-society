@@ -6,42 +6,61 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
-        ('map_events', '0001_initial'),
+        ("map_events", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='mapapproval',
-            name='reviewed_by',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='map_approvals', to=settings.AUTH_USER_MODEL),
+            model_name="mapapproval",
+            name="reviewed_by",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="map_approvals",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='mapentry',
-            name='created_by',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='created_map_entries', to=settings.AUTH_USER_MODEL),
+            model_name="mapentry",
+            name="created_by",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="created_map_entries",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
-            model_name='mapapproval',
-            name='map_entry',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='approvals', to='map_events.mapentry'),
+            model_name="mapapproval",
+            name="map_entry",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="approvals",
+                to="map_events.mapentry",
+            ),
         ),
         migrations.AddField(
-            model_name='mapentryparticipant',
-            name='map_entry',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='participants', to='map_events.mapentry'),
+            model_name="mapentryparticipant",
+            name="map_entry",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="participants",
+                to="map_events.mapentry",
+            ),
         ),
         migrations.AddField(
-            model_name='mapentryparticipant',
-            name='user',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='joined_map_entries', to=settings.AUTH_USER_MODEL),
+            model_name="mapentryparticipant",
+            name="user",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="joined_map_entries",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AlterUniqueTogether(
-            name='mapentryparticipant',
-            unique_together={('map_entry', 'user')},
+            name="mapentryparticipant",
+            unique_together={("map_entry", "user")},
         ),
     ]

@@ -1,4 +1,5 @@
 import uuid
+
 from django.db import models
 
 
@@ -14,7 +15,9 @@ class MapEntry(models.Model):
     latitude = models.FloatField()
     longitude = models.FloatField()
     created_by = models.ForeignKey(
-        "users.User", on_delete=models.CASCADE, related_name="created_map_entries"
+        "users.User",
+        on_delete=models.CASCADE,
+        related_name="created_map_entries",
     )
     status = models.CharField(
         max_length=20,
@@ -28,6 +31,9 @@ class MapEntry(models.Model):
     class Meta:
         db_table = "map_entries"
 
+    def __str__(self):
+        return self.title
+
 
 class MapEntryParticipant(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -35,13 +41,18 @@ class MapEntryParticipant(models.Model):
         MapEntry, on_delete=models.CASCADE, related_name="participants"
     )
     user = models.ForeignKey(
-        "users.User", on_delete=models.CASCADE, related_name="joined_map_entries"
+        "users.User",
+        on_delete=models.CASCADE,
+        related_name="joined_map_entries",
     )
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = "map_entry_participants"
         unique_together = ("map_entry", "user")
+
+    def __str__(self):
+        return f"User {self.user_id} at map entry {self.map_entry_id}"
 
 
 class MapApproval(models.Model):
@@ -62,3 +73,6 @@ class MapApproval(models.Model):
 
     class Meta:
         db_table = "map_approvals"
+
+    def __str__(self):
+        return f"{self.decision} for map entry {self.map_entry_id}"
