@@ -1,0 +1,56 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: detect-private-key
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        files: ^backend/
+        args: [--fix]
+
+      - id: ruff-format
+        files: ^backend/
+
+  - repo: https://github.com/hadolint/hadolint
+    rev: v2.15.1
+    hooks:
+      - id: hadolint-docker
+        entry: ghcr.io/hadolint/hadolint:v2.15.1-debian hadolint
+        args: [--config, .hadolint.yaml]
+
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.37.1
+    hooks:
+      - id: yamllint
+        args: [-c, .yamllint.yaml, --strict]
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint-docker
+
+  # Project specific local checks
+  - repo: local
+    hooks:
+      - id: docker-compose-check
+        name: Validate Docker Compose
+        entry: docker compose --env-file .env.example -f docker-compose.yml config --quiet
+        language: system
+        files: ^(docker-compose\.yml|\.env\.example|\.pre-commit-config\.yaml)$
+        pass_filenames: false
+
+      - id: golangci-lint
+        name: Lint Go Email Service
+        entry: bash -c 'cd mailer && golangci-lint run ./...'
+        language: system
+        files: ^mailer/
+        pass_filenames: false
