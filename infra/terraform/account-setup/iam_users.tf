@@ -12,10 +12,19 @@ resource "aws_iam_group_policy_attachment" "ecr_pull" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
 }
 
+import {
+  to = aws_iam_group.admin_access
+  id = "admin"
+}
+
+resource "aws_iam_group" "admin_access" {
+  name = "admin"
+}
+
 resource "aws_iam_user_group_membership" "team" {
   for_each = var.team_members
   user     = aws_iam_user.team[each.key].name
-  groups   = [aws_iam_group.ecr_pull.name]
+  groups   = [aws_iam_group.ecr_pull.name, aws_iam_group.admin_access.name]
 }
 
 resource "aws_iam_group_policy_attachment" "change_password" {
