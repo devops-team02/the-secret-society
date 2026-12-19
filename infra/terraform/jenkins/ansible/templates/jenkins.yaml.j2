@@ -1,0 +1,73 @@
+jenkins:
+  markupFormatter:
+    rawHtml:
+      disableSyntaxHighlighting: false
+  systemMessage: >-
+    <h2>The Secret Society</h2>
+    <p>
+    <a href="https://github.com/devops-team02/the-secret-society">Repo</a>
+    </p>
+    <p><b>backend</b> builds the backend image and pushes it to ECR.</p>
+    <p><i>Configured by Ansible and JCasC. Changes made in the UI are lost when Jenkins is rebuilt.</i></p>
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "{{ jenkins_admin_password }}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  globalNodeProperties:
+    - envVars:
+        env:
+          - key: AWS_DEFAULT_REGION
+            value: eu-north-1
+
+appearance:
+  themeManager:
+    disableUserThemes: false
+    theme: "dark"
+
+unclassified:
+  location:
+    url: "{{ jenkins_url | default('http://localhost:8080/') }}"
+
+jobs:
+  - script: |
+      def jobs = [
+        backend: 'Builds the backend image and pushes it to ECR.'
+      ]
+      jobs.each { jobName, jobText ->
+        pipelineJob(jobName) {
+          description(jobText)
+          parameters {
+            gitParameter {
+              name('BRANCH')
+              description('Branch of the-secret-society to run from')
+              type('PT_BRANCH')
+              defaultValue('{{ jenkins_pipelines_branch }}')
+              branchFilter('origin/(.*)')
+              useRepository('.*the-secret-society.*')
+              sortMode('ASCENDING_SMART')
+              selectedValue('DEFAULT')
+              quickFilterEnabled(true)
+              branch('')
+              tagFilter('*')
+            }
+          }
+          definition {
+            cpsScm {
+              scm {
+                git {
+                  remote { url('{{ jenkins_repo_url }}') }
+                  branch('^${BRANCH}')
+                }
+              }
+              scriptPath('infra/jenkins/pipelines/' + jobName + '.Jenkinsfile')
+              lightweight(false)
+            }
+          }
+        }
+      }
