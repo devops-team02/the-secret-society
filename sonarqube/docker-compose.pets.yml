@@ -35,8 +35,10 @@ services:
     volumes:
       - jenkins_home:/var/jenkins_home
       - jenkins-cacerts:/cacerts:ro
+      - ..:/repo:ro
     environment:
-      JAVA_OPTS: "-Djavax.net.ssl.trustStore=/cacerts/cacerts -Djavax.net.ssl.trustStorePassword=changeit"
+      # JAVA_OPTS: "-Djavax.net.ssl.trustStore=/cacerts/cacerts -Djavax.net.ssl.trustStorePassword=changeit"
+      JAVA_OPTS: "-Djavax.net.ssl.trustStore=/cacerts/cacerts -Djavax.net.ssl.trustStorePassword=changeit -Dhudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT=true"
     networks:
       - ${NETWORK_TYPE:-ipv4}
 
