@@ -252,6 +252,8 @@ media/
 .DS_Store
 Thumbs.db
 
+node_modules/
+.env
 
 # terraform
 **/.terraform/
