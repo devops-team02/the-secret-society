@@ -35,7 +35,9 @@ services:
 
   mailer:
     build: ./mailer
-    env_file: ./mailer/.env
+    env_file:
+      - path: ./mailer/.env
+        required: false
 
   postgresql:
     image: postgres:16-alpine
