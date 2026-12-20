@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import chevron from '../../assets/chevron.svg'
 import './UserMenu.css'
+import { logoutUser } from '../../services/api'
 
 export default function UserMenu({ name }) {
   const [open, setOpen] = useState(false)
@@ -28,6 +29,11 @@ export default function UserMenu({ name }) {
     }
   }, [open])
 
+  async function handleLogout() {
+    await logoutUser()
+    window.location.href = '/'
+  }
+
   return (
     <div className="user" ref={menuRef}>
       <button
@@ -46,7 +52,7 @@ export default function UserMenu({ name }) {
 
       <nav id="user-menu" className="user-menu" aria-label="User menu" hidden={!open}>
         <a href="/profile">Profile</a>
-        <a href="/logout">Log out</a>
+        <button type="button" onClick={handleLogout}>Log out</button>
       </nav>
     </div>
   )

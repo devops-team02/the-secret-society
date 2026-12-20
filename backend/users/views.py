@@ -79,7 +79,7 @@ def register(request):
     try:
         validate_password(password, user=User(email=email))
     except ValidationError as e:
-        return JsonResponse({"error": e.messages}, status=400)
+        return JsonResponse({"error": e.messages[0]}, status=400)
 
     token = secrets.token_urlsafe(32)
     app_url = os.getenv("APP_URL", "http://localhost")
