@@ -2,8 +2,8 @@ pipeline {
     agent any
 
     environment {
-        APP_NAME = 'loadbalancer'
-        ECR_REPO = "${APP_NAME}-repository"
+        APP_NAME  = 'loadbalancer'
+        ECR_REPO  = "${APP_NAME}-repository"
         IMAGE_URI = "${env.ECR_REGISTRY}/${ECR_REPO}"
     }
 
@@ -29,7 +29,7 @@ pipeline {
 
         stage('Build') {
             steps {
-                sh 'docker build -t ${IMAGE_URI}:${TAG} -t ${IMAGE_URI}:latest -f ${ECR_REPO}/Dockerfile ${ECR_REPO}'
+                sh 'docker build -t ${IMAGE_URI}:${TAG} -t ${IMAGE_URI}:latest -f ${APP_NAME}/Dockerfile ${APP_NAME}'
             }
         }
 
