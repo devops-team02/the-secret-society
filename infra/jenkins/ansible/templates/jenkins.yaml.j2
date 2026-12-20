@@ -34,11 +34,15 @@ appearance:
     disableUserThemes: false
     theme: "dark"
 
-#unclassified:
-#  location:
-#    url: "{{ jenkins_url | default('http://localhost:8080/') }}"
-
-######
+unclassified:
+  location:
+    url: "{{ jenkins_url | default('http://localhost:8080/') }}"
+  sonarglobalconfiguration:
+    buildWrapperEnabled: true
+    installations:
+      - name: "SonarQubeInstance"
+        serverUrl: "{{ sonarqube_url }}"
+        credentialsId: "sonarqube-token"
 
 credentials:
   system:
@@ -60,26 +64,14 @@ tool:
                 - sonarRunnerInstaller:
                     id: "8.5.0.16571"
 
-unclassified:
-  location:
-    url: "{{ jenkins_url | default('http://localhost:8080/') }}"
-  sonarglobalconfiguration:
-    buildWrapperEnabled: true
-    installations:
-      - name: "SonarQubeInstance"
-        serverUrl: "{{ sonarqube_url }}"
-        credentialsId: "sonarqube-token"
-
-######
-
 jobs:
   - script: |
       def jobs = [
         backend:      'Builds the backend image and pushes it to ECR.',
         frontend:     'Builds the frontend image and pushes it to ECR.',
         mailer:       'Builds the mailer image and pushes it to ECR.',
-        loadbalancer: 'Builds the loadbalancer image and pushes it to ECR.'
-        sonar: 'Static code analyzing for vulnerabilities, code smells, code duplications and so on.'
+        loadbalancer: 'Builds the loadbalancer image and pushes it to ECR.',
+        sonar:        'Static code analyzing for vulnerabilities, code smells, code duplications and so on.'
       ]
       jobs.each { jobName, jobText ->
         pipelineJob(jobName) {
