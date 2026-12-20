@@ -60,6 +60,7 @@
 
     - name: Add the Jenkins repo
       ansible.builtin.apt_repository:
+        # yamllint disable-line rule:line-length
         repo: "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/"
         filename: jenkins
         state: present
@@ -95,6 +96,7 @@
 
     - name: Download the plugin manager
       ansible.builtin.get_url:
+        # yamllint disable-line rule:line-length
         url: "https://github.com/jenkinsci/plugin-installation-manager-tool/releases/download/{{ plugin_manager_version }}/jenkins-plugin-manager-{{ plugin_manager_version }}.jar"
         dest: "{{ plugin_manager_jar }}"
         mode: "0644"

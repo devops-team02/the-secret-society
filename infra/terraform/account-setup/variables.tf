@@ -6,7 +6,7 @@ variable "region" {
 variable "ecr_repositories" {
   description = "Jenkins can push and pull only these ECR repositories"
   type        = list(string)
-  default     = ["frontend", "backend", "mailer", "loadbalancer"]
+  default     = ["frontend-repository", "backend-repository", "mailer-repository", "loadbalancer-repository"]
 }
 
 variable "team_members" {
