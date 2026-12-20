@@ -5,7 +5,13 @@ from .models import MapEntry, MapEntryParticipant
 
 @admin.register(MapEntry)
 class MapEntryAdmin(admin.ModelAdmin):
-    list_display = ("title", "latitude", "longitude", "created_by", "created_at")
+    list_display = (
+        "title",
+        "latitude",
+        "longitude",
+        "created_by",
+        "created_at",
+    )
 
 
 @admin.register(MapEntryParticipant)

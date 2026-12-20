@@ -44,7 +44,9 @@ class MapEventsApiTests(TestCase):
     def test_create_event_requires_auth(self):
         response = self.client.post(
             reverse("map-events"),
-            data=json.dumps({"title": "New", "latitude": 49.8, "longitude": 24.0}),
+            data=json.dumps(
+                {"title": "New", "latitude": 49.8, "longitude": 24.0}
+            ),
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 401)
@@ -70,7 +72,9 @@ class MapEventsApiTests(TestCase):
     def test_join_and_leave_event(self):
         self.client.force_login(self.other_user)
         join_url = reverse("map-event-join", kwargs={"entry_id": self.entry.id})
-        leave_url = reverse("map-event-leave", kwargs={"entry_id": self.entry.id})
+        leave_url = reverse(
+            "map-event-leave", kwargs={"entry_id": self.entry.id}
+        )
 
         # Join
         join_res = self.client.post(join_url)

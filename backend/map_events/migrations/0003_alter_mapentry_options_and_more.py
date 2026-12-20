@@ -6,69 +6,76 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('map_events', '0002_initial'),
+        ("map_events", "0002_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='mapentry',
-            options={'ordering': ['-created_at']},
+            name="mapentry",
+            options={"ordering": ["-created_at"]},
         ),
         migrations.RenameField(
-            model_name='mapentryparticipant',
-            old_name='map_entry',
-            new_name='entry',
+            model_name="mapentryparticipant",
+            old_name="map_entry",
+            new_name="entry",
         ),
         migrations.AlterUniqueTogether(
-            name='mapentryparticipant',
+            name="mapentryparticipant",
             unique_together=set(),
         ),
         migrations.RemoveField(
-            model_name='mapentry',
-            name='metadata',
+            model_name="mapentry",
+            name="metadata",
         ),
         migrations.RemoveField(
-            model_name='mapentry',
-            name='status',
+            model_name="mapentry",
+            name="status",
         ),
         migrations.AddField(
-            model_name='mapentry',
-            name='updated_at',
+            model_name="mapentry",
+            name="updated_at",
             field=models.DateTimeField(auto_now=True),
         ),
         migrations.AlterField(
-            model_name='mapentry',
-            name='created_by',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='created_map_events', to=settings.AUTH_USER_MODEL),
+            model_name="mapentry",
+            name="created_by",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="created_map_events",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AlterField(
-            model_name='mapentry',
-            name='description',
-            field=models.TextField(blank=True, default=''),
+            model_name="mapentry",
+            name="description",
+            field=models.TextField(blank=True, default=""),
         ),
         migrations.AlterField(
-            model_name='mapentry',
-            name='latitude',
+            model_name="mapentry",
+            name="latitude",
             field=models.DecimalField(decimal_places=6, max_digits=9),
         ),
         migrations.AlterField(
-            model_name='mapentry',
-            name='longitude',
+            model_name="mapentry",
+            name="longitude",
             field=models.DecimalField(decimal_places=6, max_digits=9),
         ),
         migrations.AlterField(
-            model_name='mapentryparticipant',
-            name='user',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='map_event_participations', to=settings.AUTH_USER_MODEL),
+            model_name="mapentryparticipant",
+            name="user",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="map_event_participations",
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AlterUniqueTogether(
-            name='mapentryparticipant',
-            unique_together={('entry', 'user')},
+            name="mapentryparticipant",
+            unique_together={("entry", "user")},
         ),
         migrations.DeleteModel(
-            name='MapApproval',
+            name="MapApproval",
         ),
     ]

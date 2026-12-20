@@ -56,7 +56,9 @@ def _serialize_entry(entry: MapEntry, participant_count: int | None = None):
         "description": entry.description,
         "latitude": float(entry.latitude),
         "longitude": float(entry.longitude),
-        "event_date": entry.event_date.isoformat() if entry.event_date else None,
+        "event_date": entry.event_date.isoformat()
+        if entry.event_date
+        else None,
         "created_by": {
             "id": str(entry.created_by_id),
             "display_name": entry.created_by.display_name,
@@ -107,7 +109,8 @@ def map_events_list_create(request):
         event_date = parse_datetime(raw_date)
         if event_date is None:
             return JsonResponse(
-                {"error": "Invalid event_date format (use ISO 8601)"}, status=400
+                {"error": "Invalid event_date format (use ISO 8601)"},
+                status=400,
             )
 
     entry = MapEntry.objects.create(
@@ -120,7 +123,9 @@ def map_events_list_create(request):
     )
 
     _notify_mailer("event_created", entry, request.user)
-    return JsonResponse(_serialize_entry(entry, participant_count=0), status=201)
+    return JsonResponse(
+        _serialize_entry(entry, participant_count=0), status=201
+    )
 
 
 @csrf_exempt
