@@ -54,3 +54,10 @@ repos:
         language: system
         files: ^mailer/
         pass_filenames: false
+
+      - id: frontend-oxlint
+        name: Lint React Frontend
+        entry: npm --prefix frontend run lint
+        language: system
+        files: ^frontend/
+        pass_filenames: false
