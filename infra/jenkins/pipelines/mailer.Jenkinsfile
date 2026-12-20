@@ -2,7 +2,8 @@ pipeline {
     agent any
 
     environment {
-        ECR_REPO  = 'mailer'
+        APP_NAME = 'mailer'
+        ECR_REPO = "${APP_NAME}-repository"
         IMAGE_URI = "${env.ECR_REGISTRY}/${ECR_REPO}"
     }
 
