@@ -3,7 +3,7 @@ from django.db import connection
 from django.http import JsonResponse
 from django.urls import path
 
-from users.views import register, verify_email
+from users.views import login_view, logout_view, me, register, verify_email
 
 
 def health_check(request):
@@ -30,4 +30,7 @@ urlpatterns = [
     path("api/health-db/", health_db, name="health-db"),
     path("api/auth/register/", register, name="register"),
     path("api/auth/verify/", verify_email, name="verify-email"),
+    path("api/auth/login/", login_view, name="login"),
+    path("api/auth/logout/", logout_view, name="logout"),
+    path("api/auth/me/", me, name="me"),
 ]

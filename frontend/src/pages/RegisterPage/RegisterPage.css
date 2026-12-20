@@ -1,38 +1,79 @@
 .register {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 100vh;
+  padding: 30px 16px;
+  font-family: var(--font-body);
+  color: var(--text);
+  background: radial-gradient(circle 300px at 50% 45%, #3b3222, #191a1a 75%, var(--bg));
+}
+
+.register > * {
+  width: 100%;
   max-width: 400px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-  font-family: sans-serif;
+}
+
+.register h1 {
+  margin: 0;
+  font: 32px var(--font-heading);
+  text-align: center;
+}
+
+.register h1::after {
+  content: '';
+  display: block;
+  width: 96px;
+  margin: 10px auto 0;
+  border-top: 1px solid var(--gold);
 }
 
 .register form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 16px;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
 
 .register label {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  font-weight: bold;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
 }
 
 .register input {
-  padding: 0.5rem;
+  padding: 10px 12px;
+  font: 15px var(--font-body);
+  color: var(--text);
+  background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 1rem;
+  border-radius: 8px;
+}
+
+.register input:focus {
+  outline: none;
+  border-color: var(--gold);
 }
 
 .register button {
-  padding: 0.6rem;
-  border: none;
-  border-radius: 6px;
-  background-color: var(--text);
+  padding: 10px 18px;
+  font: 15px var(--font-body);
   color: var(--bg);
-  font-size: 1rem;
+  background: var(--gold);
+  border: none;
+  border-radius: 8px;
   cursor: pointer;
+}
+
+.register button:hover {
+  background: var(--gold-bright);
 }
 
 .register button:disabled {
@@ -45,8 +86,16 @@
   color: var(--error);
 }
 
-.register .switch {
-  margin-top: 1.5rem;
+.register a {
+  color: var(--gold);
+}
+
+.register a:hover {
+  color: var(--gold-bright);
+}
+
+.register p {
+  margin: 0;
   text-align: center;
   color: var(--muted);
 }

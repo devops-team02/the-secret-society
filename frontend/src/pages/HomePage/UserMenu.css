@@ -51,3 +51,19 @@
     display: none;
   }
 }
+
+.user-menu button {
+  display: block;
+  width: 100%;
+  padding: 10px 16px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.user-menu button:hover {
+  color: var(--gold-bright);
+}
