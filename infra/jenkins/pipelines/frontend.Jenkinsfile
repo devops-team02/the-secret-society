@@ -1,0 +1,51 @@
+pipeline {
+    agent any
+
+    environment {
+        ECR_REPO  = 'frontend'
+        IMAGE_URI = "${env.ECR_REGISTRY}/${ECR_REPO}"
+    }
+
+    options {
+        skipStagesAfterUnstable()
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    def gitInfo = checkout scm
+                    env.TAG = gitInfo.GIT_COMMIT.take(7)
+                }
+            }
+        }
+
+        stage('Login') {
+            steps {
+                sh 'aws ecr get-login-password --region ${AWS_REGION} | docker login --username AWS --password-stdin ${ECR_REGISTRY}'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh 'docker build -t ${IMAGE_URI}:${TAG} -t ${IMAGE_URI}:latest -f ${ECR_REPO}/Dockerfile ${ECR_REPO}'
+            }
+        }
+
+        stage('Push') {
+            steps {
+                sh '''
+                    docker push ${IMAGE_URI}:${TAG}
+                    docker push ${IMAGE_URI}:latest
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'docker rmi -f ${IMAGE_URI}:${TAG} ${IMAGE_URI}:latest || true'
+            cleanWs()
+        }
+    }
+}
