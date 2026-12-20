@@ -5,7 +5,7 @@ import urllib.error
 import urllib.request
 from datetime import timedelta
 
-from django.contrib.auth import get_user_model, login
+from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -125,3 +125,49 @@ def verify_email(request):
 
     login(request, verification.user)
     return redirect("/")
+
+
+def user_data(user):
+    return {
+        "email": user.email,
+        "display_name": user.display_name,
+        "rank": user.rank,
+    }
+
+
+@csrf_exempt
+@require_POST
+def login_view(request):
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "invalid json"}, status=400)
+
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+
+    user = authenticate(request, username=email, password=password)
+    if user is None:
+        return JsonResponse({"error": "Wrong email or password."}, status=401)
+
+    if not user.is_email_verified:
+        return JsonResponse(
+            {"error": "Please confirm your email first."}, status=403
+        )
+
+    login(request, user)
+    return JsonResponse(user_data(user))
+
+
+@csrf_exempt
+@require_POST
+def logout_view(request):
+    logout(request)
+    return JsonResponse({"status": "logged out"})
+
+
+@require_GET
+def me(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "not logged in"}, status=401)
+    return JsonResponse(user_data(request.user))

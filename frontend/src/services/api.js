@@ -23,3 +23,32 @@ export async function registerUser({ email, password, displayName }) {
   }
   return data
 }
+
+async function request(path, options = {}) {
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    const err = new Error(data.error || 'Request failed')
+    err.status = response.status
+    throw err
+  }
+  return data
+}
+
+export function loginUser({ email, password }) {
+  return request('/api/auth/login/', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  })
+}
+
+export function logoutUser() {
+  return request('/api/auth/logout/', { method: 'POST' })
+}
+
+export function getMe() {
+  return request('/api/auth/me/')
+}
