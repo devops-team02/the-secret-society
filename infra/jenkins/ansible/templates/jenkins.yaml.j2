@@ -24,6 +24,10 @@ jenkins:
         env:
           - key: AWS_DEFAULT_REGION
             value: eu-north-1
+          - key: AWS_REGION
+            value: eu-north-1
+          - key: ECR_REGISTRY
+            value: 785036184269.dkr.ecr.eu-north-1.amazonaws.com
 
 appearance:
   themeManager:
@@ -37,7 +41,10 @@ unclassified:
 jobs:
   - script: |
       def jobs = [
-        backend: 'Builds the backend image and pushes it to ECR.'
+        backend:      'Builds the backend image and pushes it to ECR.',
+        frontend:     'Builds the frontend image and pushes it to ECR.',
+        mailer:       'Builds the mailer image and pushes it to ECR.',
+        loadbalancer: 'Builds the loadbalancer image and pushes it to ECR.'
       ]
       jobs.each { jobName, jobText ->
         pipelineJob(jobName) {
