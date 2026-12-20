@@ -1,1 +1,127 @@
-# Create your views here.
+import json
+import os
+import secrets
+import urllib.error
+import urllib.request
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model, login
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.http import JsonResponse
+from django.shortcuts import redirect
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET, require_POST
+
+from .models import EmailVerification
+
+User = get_user_model()
+
+TOKEN_LIFETIME = timedelta(hours=24)
+
+
+class MailerError(Exception):
+    pass
+
+
+def send_registration_email(email, name, link):
+    mailer_url = os.getenv("MAILER_URL", "http://mailer:8080")
+    body = json.dumps({"email": email, "name": name, "link": link}).encode()
+    req = urllib.request.Request(
+        f"{mailer_url}/mail/registration",
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            if resp.status != 202:
+                raise MailerError(f"mailer returned {resp.status}")
+    except urllib.error.URLError as e:
+        raise MailerError(str(e)) from e
+
+
+@csrf_exempt
+@require_POST
+def register(request):
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "invalid json"}, status=400)
+
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+    display_name = (data.get("display_name") or "").strip()
+
+    if not email or not password or not display_name:
+        return JsonResponse(
+            {"error": "email, password and display_name are required"},
+            status=400,
+        )
+
+    if User.objects.filter(email=email).exists():
+        return JsonResponse(
+            {
+                "error": "This email is already registered. Please log in.",
+                "code": "email_exists",
+            },
+            status=409,
+        )
+
+    if User.objects.filter(display_name__iexact=display_name).exists():
+        return JsonResponse(
+            {"error": "This name is already taken.", "code": "name_taken"},
+            status=409,
+        )
+
+    try:
+        validate_password(password, user=User(email=email))
+    except ValidationError as e:
+        return JsonResponse({"error": e.messages}, status=400)
+
+    token = secrets.token_urlsafe(32)
+    app_url = os.getenv("APP_URL", "http://localhost")
+    link = f"{app_url}/api/auth/verify/?token={token}"
+
+    try:
+        with transaction.atomic():
+            user = User(username=email, email=email, display_name=display_name)
+            user.set_password(password)
+            user.save()
+            EmailVerification.objects.create(
+                user=user,
+                token=token,
+                expires_at=timezone.now() + TOKEN_LIFETIME,
+            )
+            send_registration_email(email, display_name, link)
+    except MailerError:
+        return JsonResponse({"error": "could not send email"}, status=502)
+
+    return JsonResponse({"status": "check your email"}, status=201)
+
+
+@require_GET
+def verify_email(request):
+    token = request.GET.get("token", "")
+    verification = (
+        EmailVerification.objects.select_related("user")
+        .filter(token=token, is_verified=False)
+        .first()
+    )
+
+    if verification is None:
+        return JsonResponse({"error": "invalid token"}, status=400)
+
+    if verification.expires_at < timezone.now():
+        return JsonResponse({"error": "token expired"}, status=400)
+
+    with transaction.atomic():
+        verification.is_verified = True
+        verification.save()
+        verification.user.is_email_verified = True
+        verification.user.save()
+
+    login(request, verification.user)
+    return redirect("/")
