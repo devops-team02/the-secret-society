@@ -1,0 +1,56 @@
+# Jenkins
+Jenkins runs on EC2 in **eu-north-1** (created by `infra/terraform/jenkins_setup`), with no open ports.
+It is configured only by code. Changes made in the Jenkins UI are lost when it is rebuilt.
+
+```text
+jenkins/
+|- ansible/
+|   |- jenkins.yml                 installs Jenkins, Docker, Git, AWS CLI, plugins and the JCasC config
+|   |- plugins.txt                 plugins
+|   |- templates/jenkins.yaml.j2   JCasC: admin user, theme, the jobs
+|- pipelines/                      Jenkinsfiles
+```
+
+## Jobs
+
+| Job | Does | Main parameters |
+|---|---|---|
+| `backend` | test | |
+
+## Open Jenkins
+```powershell
+aws ssm start-session --region eu-north-1 --target i-0f14afe90de190272 --document-name AWS-StartPortForwardingSession --parameters "portNumber=8080,localPortNumber=8080"
+```
+Open http://localhost:8080 and log in as `admin` (ask team for password).
+
+## Stop / start
+Jenkins and its NAT are in eu-north-1:
+```powershell
+aws ec2 stop-instances  --region eu-north-1 --instance-ids i-07f6abad962e0b01a i-0f14afe90de190272
+aws ec2 start-instances --region eu-north-1 --instance-ids i-07f6abad962e0b01a i-0f14afe90de190272
+```
+
+## Bootstrap (new Jenkins, or after changing `ansible/`)
+Runs the playbook on the Jenkins server itself.
+1. `aws ssm start-session --region eu-north-1 --target i-0f14afe90de190272`
+2. On the server:
+
+```bash
+sudo -i
+apt-get update && apt-get install -y ansible git
+BRANCH=main
+
+read -rsp "Jenkins admin password: " JPW
+echo
+umask 077
+echo "{\"jenkins_admin_password\":\"$JPW\"}" > /root/jenkins-vars.json
+unset JPW
+
+git clone -b "$BRANCH" https://github.com/devops-team02/the-secret-society.git /root/secretsociety
+printf '[jenkins]\nlocalhost ansible_connection=local\n' > /root/inv.ini
+cd /root/secretsociety/infra/jenkins/ansible
+ansible-playbook -i /root/inv.ini jenkins.yml -e @/root/jenkins-vars.json
+cd /root
+rm -f /root/jenkins-vars.json
+rm -rf /root/secretsociety /root/inv.ini
+```

@@ -37,6 +37,17 @@ jobs:
           install-only: true
           working-directory: mailer
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
       - name: Install pre-commit
         run: pip install -r requirements-dev.txt
 
@@ -55,6 +66,8 @@ jobs:
           pre-commit --version
           docker version
           docker compose version
+          node --version
+          npm --version
 
       - name: Prepare environment file
         run: cp .env.example .env

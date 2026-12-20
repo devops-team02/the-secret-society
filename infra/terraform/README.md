@@ -16,6 +16,21 @@ $env:AWS_PROFILE = "secret-society"
 aws sts get-caller-identity
 ```
 
+## Create the Jenkins server
+```powershell
+cd infra\terraform\jenkins_setup
+terraform init
+terraform plan
+terraform apply
+terraform output jenkins_instance_id
+```
+
+Wait until server `Online`.
+To check status:
+```powershell
+aws ssm describe-instance-information --region eu-north-1 --query "InstanceInformationList[].[InstanceId,PingStatus]" --output table
+```
+
 ## Rules
 - `terraform fmt -recursive` before every commit.
 - Read the plan before `apply`.

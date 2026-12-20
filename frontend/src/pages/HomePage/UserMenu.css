@@ -1,0 +1,53 @@
+.user {
+  position: relative;
+}
+
+.user-button {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  font: 18px var(--font-body);
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.user-button:hover,
+.user-menu a:hover {
+  color: var(--gold-bright);
+}
+
+.user-avatar {
+  width: 50px;
+  height: 50px;
+  margin: 0 8px 0 12px;
+  background: var(--avatar);
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+}
+
+.user-button[aria-expanded='true'] .user-chevron {
+  transform: rotate(180deg);
+}
+
+.user-menu {
+  position: absolute;
+  top: 58px;
+  right: 0;
+  width: 160px;
+  padding: 6px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.user-menu a {
+  display: block;
+  padding: 10px 16px;
+}
+
+@media (max-width: 700px) {
+  .user-name {
+    display: none;
+  }
+}
