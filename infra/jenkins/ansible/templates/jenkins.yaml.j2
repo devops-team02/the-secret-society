@@ -45,6 +45,7 @@ jobs:
         frontend:     'Builds the frontend image and pushes it to ECR.',
         mailer:       'Builds the mailer image and pushes it to ECR.',
         loadbalancer: 'Builds the loadbalancer image and pushes it to ECR.'
+        sonar: 'Static code analyzing for vulnerabilities, code smells, code duplications and so on.'
       ]
       jobs.each { jobName, jobText ->
         pipelineJob(jobName) {
