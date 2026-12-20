@@ -13,3 +13,9 @@ variable "team_members" {
   type    = set(string)
   default = ["ivanna", "denys", "dmytro", "volodymyr", "vasyl", "Mykhailo"]
 }
+
+variable "admin_users" {
+  description = "Team members with admin privileges"
+  type        = set(string)
+  default     = ["volodymyr"]
+}
