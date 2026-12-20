@@ -1,1 +1,166 @@
-# Create your views here.
+import json
+import logging
+import os
+import urllib.request
+from decimal import Decimal, InvalidOperation
+
+from django.db.models import Count
+from django.http import JsonResponse
+from django.utils.dateparse import parse_datetime
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods
+
+from .models import MapEntry, MapEntryParticipant
+
+logger = logging.getLogger(__name__)
+
+
+def _notify_mailer(event_type: str, entry: MapEntry, user):
+    """Best-effort trigger for Go Mailer service."""
+    mailer_url = os.getenv("MAILER_URL", "").strip()
+    if not mailer_url:
+        return
+
+    payload = json.dumps(
+        {
+            "event_type": event_type,
+            "entry_id": str(entry.id),
+            "title": entry.title,
+            "user_email": user.email,
+            "display_name": user.display_name,
+        }
+    ).encode("utf-8")
+
+    req = urllib.request.Request(
+        f"{mailer_url.rstrip('/')}/api/notify",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=3):
+            pass
+    except Exception as exc:
+        logger.warning("Mailer notification failed: %s", exc)
+
+
+def _serialize_entry(entry: MapEntry, participant_count: int | None = None):
+    count = (
+        participant_count
+        if participant_count is not None
+        else entry.participants.count()
+    )
+    return {
+        "id": str(entry.id),
+        "title": entry.title,
+        "description": entry.description,
+        "latitude": float(entry.latitude),
+        "longitude": float(entry.longitude),
+        "event_date": entry.event_date.isoformat() if entry.event_date else None,
+        "created_by": {
+            "id": str(entry.created_by_id),
+            "display_name": entry.created_by.display_name,
+        },
+        "participant_count": count,
+        "created_at": entry.created_at.isoformat(),
+    }
+
+
+@csrf_exempt
+@require_http_methods(["GET", "POST"])
+def map_events_list_create(request):
+    if request.method == "GET":
+        entries = (
+            MapEntry.objects.select_related("created_by")
+            .annotate(participant_count=Count("participants"))
+            .all()
+        )
+        data = [
+            _serialize_entry(entry, participant_count=entry.participant_count)
+            for entry in entries
+        ]
+        return JsonResponse({"events": data}, status=200)
+
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Authentication required"}, status=401)
+
+    try:
+        body = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    title = (body.get("title") or "").strip()
+    if not title:
+        return JsonResponse({"error": "title is required"}, status=400)
+
+    try:
+        latitude = Decimal(str(body.get("latitude")))
+        longitude = Decimal(str(body.get("longitude")))
+    except (InvalidOperation, TypeError):
+        return JsonResponse(
+            {"error": "Valid latitude and longitude are required"}, status=400
+        )
+
+    event_date = None
+    raw_date = body.get("event_date")
+    if raw_date:
+        event_date = parse_datetime(raw_date)
+        if event_date is None:
+            return JsonResponse(
+                {"error": "Invalid event_date format (use ISO 8601)"}, status=400
+            )
+
+    entry = MapEntry.objects.create(
+        title=title,
+        description=(body.get("description") or "").strip(),
+        latitude=latitude,
+        longitude=longitude,
+        event_date=event_date,
+        created_by=request.user,
+    )
+
+    _notify_mailer("event_created", entry, request.user)
+    return JsonResponse(_serialize_entry(entry, participant_count=0), status=201)
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def join_map_event(request, entry_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Authentication required"}, status=401)
+
+    try:
+        entry = MapEntry.objects.select_related("created_by").get(id=entry_id)
+    except MapEntry.DoesNotExist:
+        return JsonResponse({"error": "Event not found"}, status=404)
+
+    _, created = MapEntryParticipant.objects.get_or_create(
+        entry=entry,
+        user=request.user,
+    )
+    if not created:
+        return JsonResponse({"error": "Already joined"}, status=409)
+
+    _notify_mailer("event_joined", entry, request.user)
+    return JsonResponse(_serialize_entry(entry), status=201)
+
+
+@csrf_exempt
+@require_http_methods(["DELETE"])
+def leave_map_event(request, entry_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Authentication required"}, status=401)
+
+    try:
+        entry = MapEntry.objects.select_related("created_by").get(id=entry_id)
+    except MapEntry.DoesNotExist:
+        return JsonResponse({"error": "Event not found"}, status=404)
+
+    deleted_count, _ = MapEntryParticipant.objects.filter(
+        entry=entry,
+        user=request.user,
+    ).delete()
+    if deleted_count == 0:
+        return JsonResponse({"error": "Not a participant"}, status=404)
+
+    return JsonResponse(_serialize_entry(entry), status=200)
