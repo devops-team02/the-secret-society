@@ -3,6 +3,8 @@ from django.db import connection
 from django.http import JsonResponse
 from django.urls import path
 
+from users.views import register, verify_email
+
 
 def health_check(request):
     return JsonResponse({"status": "ok"})
@@ -26,4 +28,6 @@ urlpatterns = [
     path("health", health_check),
     path("api/health/", health_check, name="health-check"),
     path("api/health-db/", health_db, name="health-db"),
+    path("api/auth/register/", register, name="register"),
+    path("api/auth/verify/", verify_email, name="verify-email"),
 ]
