@@ -3,8 +3,15 @@ import logo from '../../assets/logo.svg'
 import mapIcon from '../../assets/map-icon.svg'
 import UserMenu from './UserMenu'
 import './HomePage.css'
+import { useEffect, useState } from 'react'
+import { getMe } from '../../services/api'
 
 export default function HomePage() {
+  const [user, setUser] = useState(null)
+
+  useEffect(() => {
+    getMe().then(setUser).catch(() => setUser(null))
+  }, [])
   return (
     <div className="home">
       <header className="home-header">
@@ -12,7 +19,14 @@ export default function HomePage() {
           <img className="logo" src={logo}/>
           <h1>The Secret Society</h1>
         </a>
-        <UserMenu name="Mason Nickname" />
+        {user ? (
+          <UserMenu name={user.display_name} />
+        ) : (
+          <nav className="auth-links">
+            <a href="/login">Log in</a>
+            <a className="map-button" href="/register">Sign up</a>
+          </nav>
+        )}
       </header>
 
       <main className="hero">

@@ -3,7 +3,12 @@ from django.db import connection
 from django.http import JsonResponse
 from django.urls import path
 
-from users.views import register, verify_email
+from map_events.views import (
+    join_map_event,
+    leave_map_event,
+    map_events_list_create,
+)
+from users.views import login_view, logout_view, me, register, verify_email
 
 
 def health_check(request):
@@ -30,4 +35,18 @@ urlpatterns = [
     path("api/health-db/", health_db, name="health-db"),
     path("api/auth/register/", register, name="register"),
     path("api/auth/verify/", verify_email, name="verify-email"),
+    path("api/auth/login/", login_view, name="login"),
+    path("api/auth/logout/", logout_view, name="logout"),
+    path("api/auth/me/", me, name="me"),
+    path("api/map/events/", map_events_list_create, name="map-events"),
+    path(
+        "api/map/events/<uuid:entry_id>/join/",
+        join_map_event,
+        name="map-event-join",
+    ),
+    path(
+        "api/map/events/<uuid:entry_id>/leave/",
+        leave_map_event,
+        name="map-event-leave",
+    ),
 ]
