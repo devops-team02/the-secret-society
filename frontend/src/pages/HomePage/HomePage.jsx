@@ -1,50 +1,30 @@
-import { useEffect, useState } from 'react'
-import { checkBackendHealth } from '../../services/api'
+import emblem from '../../assets/emblem.svg'
+import logo from '../../assets/logo.svg'
+import mapIcon from '../../assets/map-icon.svg'
+import UserMenu from './UserMenu'
 import './HomePage.css'
 
 export default function HomePage() {
-  const [status, setStatus] = useState('loading')
-
-  useEffect(() => {
-    checkBackendHealth()
-      .then((data) => {
-        setStatus(data?.status === 'ok' ? 'ok' : 'error')
-      })
-      .catch(() => {
-        setStatus('error')
-      })
-  }, [])
-
   return (
-    <main className="home">
-      <h1>The Secret Society</h1>
-      <p className={`status status-${status}`}>
-        Backend status:{' '}
-        {status === 'loading'
-          ? 'Checking...'
-          : status === 'ok'
-            ? 'Connected'
-            : 'Offline'}
-      </p>
+    <div className="home">
+      <header className="home-header">
+        <a className="brand" href="/">
+          <img className="logo" src={logo}/>
+          <h1>The Secret Society</h1>
+        </a>
+        <UserMenu name="Mason Nickname" />
+      </header>
 
-      <div className="sections">
-        <section>
-          <h2>Map Events</h2>
-          <p>Locations and approvals.</p>
-        </section>
-        <section>
-          <h2>Expeditions</h2>
-          <p>Group runs and collected items.</p>
-        </section>
-        <section>
-          <h2>Voting</h2>
-          <p>Proposals and decisions.</p>
-        </section>
-        <section>
-          <h2>Members</h2>
-          <p>Invites and daily secrets.</p>
-        </section>
-      </div>
-    </main>
+      <main className="hero">
+        <div className="emblem">
+          <img src={emblem}/>
+        </div>
+        <p className="motto">“Hear, See, be Silent”</p>
+        <a className="map-button" href="/map">
+          Go to Map
+          <img src={mapIcon} alt="" />
+        </a>
+      </main>
+    </div>
   )
 }

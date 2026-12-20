@@ -1,8 +1,14 @@
 :root {
-  --bg: #ffffff;
-  --text: #111827;
-  --muted: #6b7280;
-  --border: #d1d5db;
-  --ok: #15803d;
-  --error: #b91c1c;
+  --bg: #0c1016;
+  --surface: #14181d;
+  --avatar: #24292d;
+  --text: #f4ede4;
+  --gold: #c5a467;
+  --gold-bright: #d9b979;
+  --border: #453c2d;
+  --muted: #9a9ca0;
+  --error: #f28b82;
+
+  --font-heading: 'Lora', Georgia, serif;
+  --font-body: 'Inter', Arial, sans-serif;
 }
