@@ -20,7 +20,7 @@ Ratings range from `A` (best, no issues) to `E` (worst, blocker issues). Clickin
 
 ## Jenkins integration
 Jenkins configuration is already automated via Ansible and JCasC (`infra/jenkins/ansible/`):
-- The pipeline script is in `infra/jenkins/pipelines/sonar.Jenkinsfile`. The pipeline is based on the official documentation: https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/ci-integration/jenkins-integration. 
+- The pipeline script is in `infra/jenkins/pipelines/sonar.Jenkinsfile`. The pipeline is based on the official documentation: https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/ci-integration/jenkins-integration.
 
 ## How to activate pipeline
 Analysis is currently triggered manually.
@@ -138,4 +138,3 @@ cd /root/secretsociety/infra/jenkins/ansible
 ansible-playbook -i /root/inv.ini jenkins.yml -e @/root/jenkins-vars.json
 cd /root && rm -rf /root/jenkins-vars.json /root/secretsociety /root/inv.ini
 ```
-
