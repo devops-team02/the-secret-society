@@ -1,5 +1,5 @@
 resource "aws_ecr_repository" "service" {
-  for_each = toset(["frontend", "backend", "mailer", "loadbalancer"])
+  for_each             = toset(["frontend", "backend", "mailer", "loadbalancer"])
   name                 = "${each.value}-repository"
   image_tag_mutability = "IMMUTABLE"
 
@@ -9,12 +9,12 @@ resource "aws_ecr_repository" "service" {
 
   tags = {
     Environment = "dev"
-    Project = "secret-society"
+    Project     = "secret-society"
   }
 }
 
 resource "aws_ecr_lifecycle_policy" "service_policy" {
-  for_each = aws_ecr_repository.service
+  for_each   = aws_ecr_repository.service
   repository = each.value.name
 
   policy = jsonencode({
@@ -23,9 +23,9 @@ resource "aws_ecr_lifecycle_policy" "service_policy" {
         rulePriority = 1
         description  = "Keep only 5 images"
         selection = {
-          tagStatus     = "any"
-          countType     = "imageCountMoreThan"
-          countNumber   = 5
+          tagStatus   = "any"
+          countType   = "imageCountMoreThan"
+          countNumber = 5
         }
         action = {
           type = "expire"
