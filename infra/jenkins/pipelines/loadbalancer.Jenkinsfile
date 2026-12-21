@@ -33,6 +33,12 @@ pipeline {
             }
         }
 
+        stage('Scan image') {
+            steps {
+                sh 'trivy image --image-src docker --scanners vuln --severity CRITICAL --exit-code 1 "${IMAGE_URI}:${TAG}"'
+            }
+        }
+
         stage('Push') {
             steps {
                 sh '''
