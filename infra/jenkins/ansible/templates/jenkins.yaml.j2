@@ -37,6 +37,32 @@ appearance:
 unclassified:
   location:
     url: "{{ jenkins_url | default('http://localhost:8080/') }}"
+  sonarglobalconfiguration:
+    buildWrapperEnabled: true
+    installations:
+      - name: "SonarQubeInstance"
+        serverUrl: "{{ sonarqube_url }}"
+        credentialsId: "sonarqube-token"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: "sonarqube-token"
+              secret: "{{ sonarqube_token }}"
+              description: "SonarQube authentication token"
+
+tool:
+  sonarRunnerInstallation:
+    installations:
+      - name: "SonarScanner"
+        properties:
+          - installSource:
+              installers:
+                - sonarRunnerInstaller:
+                    id: "8.5.0.16571"
 
 jobs:
   - script: |
@@ -44,7 +70,8 @@ jobs:
         backend:      'Builds the backend image and pushes it to ECR.',
         frontend:     'Builds the frontend image and pushes it to ECR.',
         mailer:       'Builds the mailer image and pushes it to ECR.',
-        loadbalancer: 'Builds the loadbalancer image and pushes it to ECR.'
+        loadbalancer: 'Builds the loadbalancer image and pushes it to ECR.',
+        sonar:        'Static code analyzing for vulnerabilities, code smells, code duplications and so on.'
       ]
       jobs.each { jobName, jobText ->
         pipelineJob(jobName) {
