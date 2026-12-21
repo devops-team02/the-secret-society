@@ -15,3 +15,5 @@ theme-manager
 dark-theme
 antisamy-markup-formatter
 git-parameter
+sonar
+github-branch-source
