@@ -21,22 +21,36 @@ services:
       - backend1
       - backend2
 
+  migrate:
+    build: ./backend
+    command: python manage.py migrate
+    env_file: .env
+    depends_on:
+      postgresql:
+        condition: service_healthy
+
   backend1:
     build: ./backend
     env_file: .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     volumes:
       - images:/media/images
 
   backend2:
     build: ./backend
     env_file: .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     volumes:
       - images:/media/images
 
   mailer:
     build: ./mailer
     env_file:
-      - path: ./mailer/.env
+      - path: .env
         required: false
 
   postgresql:
