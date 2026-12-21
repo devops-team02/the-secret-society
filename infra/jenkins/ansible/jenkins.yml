@@ -7,6 +7,7 @@
     plugin_manager_jar: /opt/jenkins-plugin-manager.jar
     jenkins_repo_url: https://github.com/devops-team02/the-secret-society.git
     jenkins_pipelines_branch: main
+    trivy_version: "0.77.0"
 
   tasks:
     - name: Check that the admin password is set
@@ -25,6 +26,7 @@
           - git
           - unzip
           - docker.io
+          - xz-utils
         state: present
         update_cache: true
 
@@ -33,6 +35,11 @@
         name: docker
         enabled: true
         state: started
+
+    - name: Install Trivy
+      ansible.builtin.apt:
+        # yamllint disable-line rule:line-length
+        deb: "https://github.com/aquasecurity/trivy/releases/download/v{{ trivy_version }}/trivy_{{ trivy_version }}_Linux-64bit.deb"
 
     - name: Download AWS CLI v2
       ansible.builtin.unarchive:

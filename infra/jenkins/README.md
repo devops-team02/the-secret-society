@@ -54,3 +54,29 @@ cd /root
 rm -f /root/jenkins-vars.json
 rm -rf /root/secretsociety /root/inv.ini
 ```
+
+## Trivy scanning of the images
+It runs between build and push of each Docker image to the ECR.
+If image has CRITICAL vulnerability the pipeline will end with FAILURE.
+To test images locally you need to follow steps from Bootstrap section except the last step
+which deletes repository from Jenkins instance.
+Trivy will return code 0 if everything is fine and non 0 if it found a vulnerability.
+
+To build image run
+```bash
+docker build -t backend:trivy-check /root/secretsociety/backend
+```
+
+To run trivy scan run
+```bash
+sudo -u jenkins -H sh -c 'cd "$HOME" && trivy image --image-src docker --scanners vuln --severity CRITICAL --exit-code 1 backend:trivy-check'
+```
+After that run this command to remove test image
+```bash
+sudo -u jenkins docker rmi backend:trivy-check
+```
+And finally remove repository folder from Jenkins instance
+```bash
+rm -f /root/jenkins-vars.json
+rm -rf /root/secretsociety /root/inv.ini
+```
