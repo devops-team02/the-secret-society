@@ -58,3 +58,18 @@ Initialized the React + Vite frontend inside the frontend/ folder with a basic h
 
 ### Run Tests
 - npm test
+
+---
+
+## Automated AI PR Review
+
+Configured Google Gemini (AI Studio) for automated pull request reviews in GitHub Actions.
+
+### Configuration
+- Provider: Google Gemini (AI Studio)
+- Model: gemini-helium
+- GitHub Secret: GEMINI_API_KEY
+- Tier: Free tier
+
+### Security
+- The API key is stored in repository Settings -> Secrets and variables -> Actions
