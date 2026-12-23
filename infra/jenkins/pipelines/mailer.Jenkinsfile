@@ -77,6 +77,14 @@ pipeline {
 
     post {
         always {
+            publishHTML(target: [
+                allowMissing: false,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'trivy-report',
+                reportFiles: 'Trivy-Report.html',
+                reportName: 'Trivy Report'
+            ])
             sh 'docker rmi -f ${IMAGE_URI}:${TAG} ${IMAGE_URI}:latest || true'
             cleanWs()
         }
