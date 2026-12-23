@@ -3,55 +3,7 @@
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 {{- if . }}
-    <style>
-      * {
-        font-family: Arial, Helvetica, sans-serif;
-      }
-      h1 {
-        text-align: center;
-      }
-      .group-header th {
-        font-size: 200%;
-      }
-      .sub-header th {
-        font-size: 150%;
-      }
-      table, th, td {
-        border: 1px solid black;
-        border-collapse: collapse;
-        white-space: nowrap;
-        padding: .3em;
-      }
-      table {
-        margin: 0 auto;
-      }
-      .severity {
-        text-align: center;
-        font-weight: bold;
-        color: #fafafa;
-      }
-      .severity-LOW .severity { background-color: #5fbb31; }
-      .severity-MEDIUM .severity { background-color: #e9c600; }
-      .severity-HIGH .severity { background-color: #ff8800; }
-      .severity-CRITICAL .severity { background-color: #e40000; }
-      .severity-UNKNOWN .severity { background-color: #747474; }
-      .severity-LOW { background-color: #5fbb3160; }
-      .severity-MEDIUM { background-color: #e9c60060; }
-      .severity-HIGH { background-color: #ff880060; }
-      .severity-CRITICAL { background-color: #e4000060; }
-      .severity-UNKNOWN { background-color: #74747460; }
-      table tr td:first-of-type {
-        font-weight: bold;
-      }
-      .links a,
-      .links[data-more-links=on] a {
-        display: block;
-      }
-      .links[data-more-links=off] a:nth-of-type(1n+5) {
-        display: none;
-      }
-      a.toggle-more-links { cursor: pointer; }
-    </style>
+    <link rel="stylesheet" href="trivy-report.css">
     <title>{{- escapeXML ( index . 0 ).Target }} - Trivy Report - {{ now }} </title>
     <script>
       window.onload = function() {
@@ -128,7 +80,7 @@
         <td>{{ escapeXML .ID }}</td>
         <td class="misconf-check">{{ escapeXML .Title }}</td>
         <td class="severity">{{ escapeXML .Severity }}</td>
-        <td class="link" data-more-links="off"  style="white-space:normal;">
+        <td class="link" data-more-links="off">
           {{ escapeXML .Message }}
           <br>
             <a href={{ escapeXML .PrimaryURL | printf "%q" }}>{{ escapeXML .PrimaryURL }}</a>
