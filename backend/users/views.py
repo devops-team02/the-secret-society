@@ -129,6 +129,7 @@ def verify_email(request):
 
 def user_data(user):
     return {
+        "id": str(user.id),
         "email": user.email,
         "display_name": user.display_name,
         "rank": user.rank,
