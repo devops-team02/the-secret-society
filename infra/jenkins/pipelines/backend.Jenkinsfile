@@ -36,7 +36,7 @@ pipeline {
 
         stage('Scan image') {
             steps {
-                sh 'trivy image --format template --template ${TEMPLATE_PATH} --output Trivy-Report.html \
+                sh 'trivy image --format template --template "@${TEMPLATE_PATH}" --output Trivy-Report.html \
                 --image-src docker --scanners vuln --severity CRITICAL --exit-code 1 "${IMAGE_URI}:${TAG}"'
             }
         }
