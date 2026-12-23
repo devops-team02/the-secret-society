@@ -36,6 +36,11 @@ pipeline {
 
         stage('Scan image') {
             steps {
+                sh '''
+                    echo "WORKSPACE=$WORKSPACE"
+                    pwd
+                    ls -l infra/jenkins/templates/
+                '''
                 sh 'trivy image --format template --template "${TEMPLATE_PATH}" --output Trivy-Report.html \
                 --image-src docker --scanners vuln --severity CRITICAL --exit-code 1 "${IMAGE_URI}:${TAG}"'
             }
