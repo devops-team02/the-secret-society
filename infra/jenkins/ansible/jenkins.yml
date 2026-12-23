@@ -129,14 +129,6 @@
       when: plugin_list is changed
       notify: Restart Jenkins
 
-    - name: Copy html template for Trivy reports
-      ansible.builtin.copy:
-        src: ../templates/report-template.tpl
-        dest: /var/lib/jenkins/report-template.tpl
-        owner: jenkins
-        group: jenkins
-        mode: "0644"
-
     - name: Create JCasC config
       ansible.builtin.template:
         src: jenkins.yaml.j2

@@ -5,7 +5,7 @@ pipeline {
         APP_NAME  = 'backend'
         ECR_REPO  = "${APP_NAME}-repository"
         IMAGE_URI = "${env.ECR_REGISTRY}/${ECR_REPO}"
-        TEMPLATE_PATH = "/var/lib/jenkins/report-template.tpl"
+        TEMPLATE_PATH = "@infra/jenkins/templates/report-template.tpl"
     }
 
     options {
@@ -36,7 +36,7 @@ pipeline {
 
         stage('Scan image') {
             steps {
-                sh 'trivy image --format template --template "@${TEMPLATE_PATH}" --output Trivy-Report.html \
+                sh 'trivy image --format template --template "${TEMPLATE_PATH}" --output Trivy-Report.html \
                 --image-src docker --scanners vuln --severity CRITICAL --exit-code 1 "${IMAGE_URI}:${TAG}"'
             }
         }
