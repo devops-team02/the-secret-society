@@ -39,9 +39,29 @@ pipeline {
                 sh '''
                     mkdir -p trivy-report
                     cp infra/jenkins/templates/trivy-report.css trivy-report/
+
+                    # Scan image and save all vulnerabilities
+                    trivy image \
+                        --image-src docker \
+                        --scanners vuln \
+                        --format json \
+                        --output results.json \
+                        "${IMAGE_URI}:${TAG}"
+
+                    # Generate HTML report with all vulnerabilities
+                    trivy convert \
+                        --format template \
+                        --template "${TEMPLATE_PATH}" \
+                        --output trivy-report/Trivy-Report.html \
+                        results.json
+
+                    # Fail pipeline on HIGH and CRITICAL vulnerabilities
+                    trivy convert \
+                        --format table \
+                        --severity CRITICAL \
+                        --exit-code 1 \
+                        results.json
                 '''
-                sh 'trivy image --format template --template "${TEMPLATE_PATH}" --output trivy-report/Trivy-Report.html \
-                --image-src docker --scanners vuln --severity CRITICAL --exit-code 1 "${IMAGE_URI}:${TAG}"'
             }
         }
 

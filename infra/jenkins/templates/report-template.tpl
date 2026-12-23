@@ -1,100 +1,25 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-{{- if . }}
-    <link rel="stylesheet" href="trivy-report.css">
-    <title>{{- escapeXML ( index . 0 ).Target }} - Trivy Report - {{ now }} </title>
-    <script>
-      window.onload = function() {
-        document.querySelectorAll('td.links').forEach(function(linkCell) {
-          var links = [].concat.apply([], linkCell.querySelectorAll('a'));
-          [].sort.apply(links, function(a, b) {
-            return a.href > b.href ? 1 : -1;
-          });
-          links.forEach(function(link, idx) {
-            if (links.length > 3 && 3 === idx) {
-              var toggleLink = document.createElement('a');
-              toggleLink.innerText = "Toggle more links";
-              toggleLink.href = "#toggleMore";
-              toggleLink.setAttribute("class", "toggle-more-links");
-              linkCell.appendChild(toggleLink);
-            }
-            linkCell.appendChild(link);
-          });
-        });
-        document.querySelectorAll('a.toggle-more-links').forEach(function(toggleLink) {
-          toggleLink.onclick = function() {
-            var expanded = toggleLink.parentElement.getAttribute("data-more-links");
-            toggleLink.parentElement.setAttribute("data-more-links", "on" === expanded ? "off" : "on");
-            return false;
-          };
-        });
-      };
-    </script>
-  </head>
-  <body>
-    <h1>{{- escapeXML ( index . 0 ).Target }} - Trivy Report - {{ now }}</h1>
-    <table>
-    {{- range . }}
-      <tr class="group-header"><th colspan="6">{{ .Type | toString | escapeXML }}</th></tr>
-      {{- if (eq (len .Vulnerabilities) 0) }}
-      <tr><th colspan="6">No Vulnerabilities found</th></tr>
-      {{- else }}
-      <tr class="sub-header">
-        <th>Package</th>
-        <th>Vulnerability ID</th>
-        <th>Severity</th>
-        <th>Installed Version</th>
-        <th>Fixed Version</th>
-        <th>Links</th>
-      </tr>
-        {{- range .Vulnerabilities }}
-      <tr class="severity-{{ escapeXML .Vulnerability.Severity }}">
-        <td class="pkg-name">{{ escapeXML .PkgName }}</td>
-        <td>{{ escapeXML .VulnerabilityID }}</td>
-        <td class="severity">{{ escapeXML .Vulnerability.Severity }}</td>
-        <td class="pkg-version">{{ escapeXML .InstalledVersion }}</td>
-        <td>{{ escapeXML .FixedVersion }}</td>
-        <td class="links" data-more-links="off">
-          {{- range .Vulnerability.References }}
-          <a href={{ escapeXML . | printf "%q" }}>{{ escapeXML . }}</a>
-          {{- end }}
-        </td>
-      </tr>
-        {{- end }}
-      {{- end }}
-      {{- if (eq (len .Misconfigurations ) 0) }}
-      <tr><th colspan="6">No Misconfigurations found</th></tr>
-      {{- else }}
-      <tr class="sub-header">
-        <th>Type</th>
-        <th>Misconf ID</th>
-        <th>Check</th>
-        <th>Severity</th>
-        <th>Message</th>
-      </tr>
-        {{- range .Misconfigurations }}
-      <tr class="severity-{{ escapeXML .Severity }}">
-        <td class="misconf-type">{{ escapeXML .Type }}</td>
-        <td>{{ escapeXML .ID }}</td>
-        <td class="misconf-check">{{ escapeXML .Title }}</td>
-        <td class="severity">{{ escapeXML .Severity }}</td>
-        <td class="link" data-more-links="off">
-          {{ escapeXML .Message }}
-          <br>
-            <a href={{ escapeXML .PrimaryURL | printf "%q" }}>{{ escapeXML .PrimaryURL }}</a>
-          </br>
-        </td>
-      </tr>
-        {{- end }}
-      {{- end }}
-    {{- end }}
-    </table>
-{{- else }}
-  </head>
-  <body>
-    <h1>Trivy Returned Empty Report</h1>
-{{- end }}
-  </body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Container security | Trivy</title><link rel="stylesheet" href="trivy-report.css"></head>
+<body><main>
+<header><b>TRIVY &nbsp; / &nbsp; CONTAINER SECURITY</b><span>Generated {{ dateInZone "02 Jan 2006 · 15:04 UTC" now "UTC" }}</span></header>
+{{ $count := 0 }}{{ range . }}{{ $count = add $count (len .Vulnerabilities) }}{{ end }}
+{{ if . }}
+<section class="{{ if $count }}alert{{ else }}clear{{ end }}">
+<strong>{{ if $count }}!{{ else }}✓{{ end }}</strong>
+<div><b>IMAGE SCAN &nbsp; / &nbsp; CRITICAL ONLY</b>
+<h1>{{ if $count }}Critical vulnerabilities detected{{ else }}No critical vulnerabilities found{{ end }}</h1>
+<p>{{ if $count }}Review the affected packages before publishing this image.{{ else }}This image meets the critical vulnerability threshold for publication.{{ end }}</p></div>
+<aside>{{ $count }}<small>Critical findings</small></aside></section>
+<article><b>SCAN TARGET</b><code>{{ escapeXML (index . 0).Target }}</code></article>
+<h2>Scan results</h2>
+{{ range . }}
+<details {{ if .Vulnerabilities }}open{{ end }}><summary><span>{{ len .Vulnerabilities }} critical</span>{{ .Type | toString | escapeXML }}</summary>
+<code>{{ escapeXML .Target }}</code>
+{{ if .Vulnerabilities }}<div class="scroll"><table><thead><tr><th>Package</th><th>Vulnerability</th><th>Severity</th><th>Installed</th><th>Fixed in</th></tr></thead><tbody>
+{{ range .Vulnerabilities }}<tr><td>{{ escapeXML .PkgName }}</td><td>{{ escapeXML .VulnerabilityID }}{{ with .Title }}<small>{{ escapeXML . }}</small>{{ end }}</td><td>{{ escapeXML .Severity }}</td><td>{{ escapeXML .InstalledVersion }}</td><td>{{ if .FixedVersion }}{{ escapeXML .FixedVersion }}{{ else }}Not listed{{ end }}</td></tr>{{ end }}
+</tbody></table></div>{{ else }}<p>No critical findings for this target.</p>{{ end }}</details>
+{{ end }}
+{{ else }}<article><h1>No scan results available</h1>Check the Jenkins log before publishing.</article>{{ end }}
+<footer>Scope: critical package vulnerabilities only. Lower severities, secrets and configuration issues are outside this report.</footer>
+</main></body></html>
