@@ -1,3 +1,6 @@
+include:
+  - ./monitoring/docker-compose.monitoring.yml
+
 services:
   loadbalancer:
     build: ./loadbalancer
