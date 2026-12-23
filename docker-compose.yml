@@ -53,6 +53,18 @@ services:
       - path: .env
         required: false
 
+  grafana:
+    image: grafana/grafana:13.0.16
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+
   postgresql:
     image: postgres:16-alpine
     environment:
@@ -69,3 +81,4 @@ services:
 volumes:
   db_data:
   images:
+  grafana_data:
