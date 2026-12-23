@@ -52,3 +52,24 @@ export function logoutUser() {
 export function getMe() {
   return request('/api/auth/me/')
 }
+
+export function getMapEvents() {
+  return request('/api/map/events/')
+}
+
+export function createMapEvent({ title, description, latitude, longitude, eventDate }) {
+  return request('/api/map/events/', {
+    method: 'POST',
+    body: JSON.stringify({
+      title,
+      description,
+      latitude,
+      longitude,
+      event_date: eventDate,
+    }),
+  })
+}
+
+export function joinMapEvent(id) {
+  return request(`/api/map/events/${id}/join/`, { method: 'POST' })
+}
