@@ -5,7 +5,7 @@ pipeline {
         APP_NAME  = 'backend'
         ECR_REPO  = "${APP_NAME}-repository"
         IMAGE_URI = "${env.ECR_REGISTRY}/${ECR_REPO}"
-        TEMPLATE_PATH = "/var/lib/jenkins/report-template.html"
+        TEMPLATE_PATH = "/var/lib/jenkins/report-template.tpl"
     }
 
     options {
