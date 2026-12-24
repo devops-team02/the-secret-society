@@ -19,7 +19,10 @@ Review the PR description and git diff:
 3. Security and infra
 - Hardcoded secrets, missing auth, loose CORS/CSRF, root/unpinned Docker, overly permissive IAM, broken CI/CD YAML.
 
-Be brief and direct. Do not invent issues that are not in the diff or description."""
+Be brief and direct. Do not invent issues that are not in the diff or description.
+
+Be brief means don't write empty words, only short useful info. If there is a small PR, write a short review, if there is a big PR, write a medium one. Still - be brief, but not loose important details. If there are no issues, write "No issues found." Do not write "LGTM" or "Looks good to me" or similar.
+"""
 
 OUTPUT_TEMPLATE = """## Automated PR Review — [#{pr_number}: {pr_title}]({pr_url})
 
