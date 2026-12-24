@@ -1,4 +1,5 @@
 import json
+import uuid
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -95,3 +96,52 @@ class MapEventsApiTests(TestCase):
         # Leave again -> 404
         missing_res = self.client.delete(leave_url)
         self.assertEqual(missing_res.status_code, 404)
+
+    def test_is_joined_field(self):
+        url = reverse("map-events")
+        MapEntryParticipant.objects.create(
+            entry=self.entry, user=self.other_user
+        )
+
+        # guest
+        event = self.client.get(url).json()["events"][0]
+        self.assertFalse(event["is_joined"])
+
+        # participant
+        self.client.force_login(self.other_user)
+        event = self.client.get(url).json()["events"][0]
+        self.assertTrue(event["is_joined"])
+
+        # other user
+        self.client.force_login(self.user)
+        event = self.client.get(url).json()["events"][0]
+        self.assertFalse(event["is_joined"])
+
+    def test_participants_list(self):
+        url = reverse(
+            "get_list_participant_map_event", kwargs={"entry_id": self.entry.id}
+        )
+
+        # guest
+        self.assertEqual(self.client.get(url).status_code, 401)
+
+        # no participants
+        self.client.force_login(self.user)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["participants"], [])
+
+        # one participant
+        MapEntryParticipant.objects.create(
+            entry=self.entry, user=self.other_user
+        )
+        participants = self.client.get(url).json()["participants"]
+        self.assertEqual(len(participants), 1)
+        self.assertEqual(participants[0]["display_name"], "Joiner")
+        self.assertNotIn("email", participants[0])
+
+        # event not exist
+        missing = reverse(
+            "get_list_participant_map_event", kwargs={"entry_id": uuid.uuid4()}
+        )
+        self.assertEqual(self.client.get(missing).status_code, 404)

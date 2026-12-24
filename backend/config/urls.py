@@ -4,6 +4,7 @@ from django.http import JsonResponse
 from django.urls import path
 
 from map_events.views import (
+    get_list_participant_map_event,
     join_map_event,
     leave_map_event,
     map_events_list_create,
@@ -48,5 +49,10 @@ urlpatterns = [
         "api/map/events/<uuid:entry_id>/leave/",
         leave_map_event,
         name="map-event-leave",
+    ),
+    path(
+        "api/map/events/<uuid:entry_id>/list-participant/",
+        get_list_participant_map_event,
+        name="get_list_participant_map_event",
     ),
 ]
