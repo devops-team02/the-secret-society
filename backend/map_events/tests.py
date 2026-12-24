@@ -99,7 +99,9 @@ class MapEventsApiTests(TestCase):
 
     def test_is_joined_field(self):
         url = reverse("map-events")
-        MapEntryParticipant.objects.create(entry=self.entry, user=self.other_user)
+        MapEntryParticipant.objects.create(
+            entry=self.entry, user=self.other_user
+        )
 
         # guest
         event = self.client.get(url).json()["events"][0]
@@ -116,7 +118,9 @@ class MapEventsApiTests(TestCase):
         self.assertFalse(event["is_joined"])
 
     def test_participants_list(self):
-        url = reverse("get_list_participant_map_event", kwargs={"entry_id": self.entry.id})
+        url = reverse(
+            "get_list_participant_map_event", kwargs={"entry_id": self.entry.id}
+        )
 
         # guest
         self.assertEqual(self.client.get(url).status_code, 401)
@@ -128,12 +132,16 @@ class MapEventsApiTests(TestCase):
         self.assertEqual(response.json()["participants"], [])
 
         # one participant
-        MapEntryParticipant.objects.create(entry=self.entry, user=self.other_user)
+        MapEntryParticipant.objects.create(
+            entry=self.entry, user=self.other_user
+        )
         participants = self.client.get(url).json()["participants"]
         self.assertEqual(len(participants), 1)
         self.assertEqual(participants[0]["display_name"], "Joiner")
         self.assertNotIn("email", participants[0])
 
         # event not exist
-        missing = reverse("get_list_participant_map_event", kwargs={"entry_id": uuid.uuid4()})
+        missing = reverse(
+            "get_list_participant_map_event", kwargs={"entry_id": uuid.uuid4()}
+        )
         self.assertEqual(self.client.get(missing).status_code, 404)

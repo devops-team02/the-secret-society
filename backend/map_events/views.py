@@ -44,7 +44,11 @@ def _notify_mailer(event_type: str, entry: MapEntry, user):
         logger.warning("Mailer notification failed: %s", exc)
 
 
-def _serialize_entry(entry: MapEntry, participant_count: int | None = None, is_joined: bool = False):
+def _serialize_entry(
+    entry: MapEntry,
+    participant_count: int | None = None,
+    is_joined: bool = False,
+):
     count = (
         participant_count
         if participant_count is not None
@@ -81,10 +85,18 @@ def map_events_list_create(request):
 
         joined_ids = set()
         if request.user.is_authenticated:
-            joined_ids = set(MapEntryParticipant.objects.filter(user=request.user).values_list("entry_id", flat=True))
+            joined_ids = set(
+                MapEntryParticipant.objects.filter(
+                    user=request.user
+                ).values_list("entry_id", flat=True)
+            )
 
         data = [
-            _serialize_entry(entry, participant_count=entry.participant_count, is_joined=entry.id in joined_ids)
+            _serialize_entry(
+                entry,
+                participant_count=entry.participant_count,
+                is_joined=entry.id in joined_ids,
+            )
             for entry in entries
         ]
         return JsonResponse({"events": data}, status=200)
@@ -187,7 +199,9 @@ def get_list_participant_map_event(request, entry_id):
         return JsonResponse({"error": "Event not found"}, status=404)
 
     participants = (
-        MapEntryParticipant.objects.filter(entry_id=entry_id).select_related("user").order_by("joined_at")
+        MapEntryParticipant.objects.filter(entry_id=entry_id)
+        .select_related("user")
+        .order_by("joined_at")
     )
     data = [
         {
