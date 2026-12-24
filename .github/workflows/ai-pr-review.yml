@@ -22,11 +22,11 @@ jobs:
       - name: Install dependencies
         run: pip install google-genai
 
-      - name: Get and trim PR diff
+      - name: Get PR diff
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: gh pr diff "$PR_NUMBER" | head -n 500 > pr.diff
+        run: gh pr diff "$PR_NUMBER" > pr.diff
 
       - name: Run Gemini review
         env:
@@ -37,6 +37,7 @@ jobs:
           PR_URL: ${{ github.event.pull_request.html_url }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: python .github/scripts/ai_pr_review.py
 
       - name: Post PR Review Comment

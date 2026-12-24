@@ -3,6 +3,9 @@ from pathlib import Path
 from google import genai
 from review_prompt import INPUT_INTRO, OUTPUT_TEMPLATE
 
+MAX_LINES = 400
+MAX_CHUNKS = 3
+
 pr_context = {
     "pr_number": os.environ["PR_NUMBER"],
     "pr_title": os.environ["PR_TITLE"],
@@ -12,23 +15,38 @@ pr_context = {
     "pr_base_ref": os.environ["PR_BASE_REF"],
 }
 
-input_intro = INPUT_INTRO
+pr_body = os.environ.get("PR_BODY", "").strip() or "(Empty PR description)"
 output_example = OUTPUT_TEMPLATE.format(**pr_context)
 
-with open("pr.diff", "r", encoding="utf-8", errors="replace") as f:
-    diff_text = f.read()
+diff_lines = Path("pr.diff").read_text(encoding="utf-8", errors="replace").splitlines()
+chunks = [
+    "\n".join(diff_lines[i:i + MAX_LINES])
+    for i in range(0, max(len(diff_lines), 1), MAX_LINES)
+]
 
-input_final = f"{input_intro}\n\n```diff\n{diff_text}\n```\n\nFollow this exact output format:\n{output_example}"
+cut = len(chunks) > MAX_CHUNKS
+chunks = chunks[:MAX_CHUNKS]
 
 client = genai.Client()
+reviews = []
 
-interaction = client.interactions.create(
-    model="gemini-2.5-flash",  # Replace with your desired valid Gemini model
-    input=input_final,
-    generation_config={
-        "thinking_level": "high"
-    }
-)
+for i, chunk in enumerate(chunks, start=1):
+    part = f" (Part {i}/{len(chunks)})" if len(chunks) > 1 else ""
+    prompt = (
+        f"{INPUT_INTRO}\n\n"
+        f"PR Description:\n{pr_body}\n\n"
+        f"Git Diff{part}:\n```diff\n{chunk}\n```\n\n"
+        f"Follow this exact output format:\n{output_example}"
+    )
+    interaction = client.interactions.create(
+        model="gemini-helium",
+        input=prompt,
+        generation_config={"thinking_level": "high"},
+    )
+    reviews.append(interaction.outputs[-1].text)
 
-review_text = interaction.outputs[-1].text
-Path("review.md").write_text(review_text, encoding="utf-8", errors="replace")
+result = "\n\n---\n\n".join(reviews)
+if cut:
+    result += f"\n\nNote: Diff is longer than {MAX_LINES * MAX_CHUNKS} lines. Only the first {MAX_CHUNKS} parts were reviewed."
+
+Path("review.md").write_text(result, encoding="utf-8", errors="replace")
