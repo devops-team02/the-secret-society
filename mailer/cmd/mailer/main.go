@@ -13,11 +13,16 @@ import (
 	"net/smtp"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 )
 
 func buildMessage(user, to, subject, templatePath string, data any) ([]byte, error) {
+	if strings.ContainsAny(to, "\r\n") || strings.ContainsAny(subject, "\r\n") {
+		return nil, fmt.Errorf("invalid header characters in to or subject")
+	}
+
 	t, err := template.ParseFiles(templatePath)
 	if err != nil {
 		return nil, err
@@ -46,6 +51,8 @@ func sendMail(to, subject, templatePath string, data any) error {
 	if val := os.Getenv("SMTP_TIMEOUT"); val != "" {
 		if d, err := time.ParseDuration(val); err == nil {
 			timeout = d
+		} else {
+			slog.Warn("invalid SMTP_TIMEOUT, using default 10s", "value", val, "error", err)
 		}
 	}
 
@@ -60,16 +67,22 @@ func sendMail(to, subject, templatePath string, data any) error {
 		return err
 	}
 	if err := conn.SetDeadline(time.Now().Add(timeout)); err != nil {
+		_ = conn.Close()
 		return err
 	}
 
 	c, err := smtp.NewClient(conn, host)
 	if err != nil {
+		_ = conn.Close()
 		return err
 	}
+
+	quit := false
 	defer func() {
-		if err := c.Close(); err != nil {
-			slog.Warn("closing smtp client failed", "error", err)
+		if !quit {
+			if err := c.Close(); err != nil {
+				slog.Warn("closing smtp client failed", "error", err)
+			}
 		}
 	}()
 
@@ -101,6 +114,7 @@ func sendMail(to, subject, templatePath string, data any) error {
 		return err
 	}
 
+	quit = true
 	return c.Quit()
 }
 
@@ -126,14 +140,6 @@ func announcement(w http.ResponseWriter, r *http.Request) {
 	if len(req.Emails) == 0 || req.Subject == "" || req.Text == "" {
 		http.Error(w, "email, subject, and message are required", http.StatusBadRequest)
 		return
-	}
-
-	for _, email := range req.Emails {
-		if err := sendMail(email, req.Subject, "cmd/mailer/templates/announcement.html", req); err != nil {
-			slog.Error("send failed", "error", err)
-			http.Error(w, "could not send email", http.StatusInternalServerError)
-			return
-		}
 	}
 
 	for _, email := range req.Emails {
@@ -171,12 +177,6 @@ func registration(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "could not send email", http.StatusInternalServerError)
 		return
 	}
-
-	if err := sendMail(req.Email, "Confirm your registration", "cmd/mailer/templates/registration.html", req); err != nil {
-		slog.Error("send failed", "error", err)
-		http.Error(w, "could not send email", http.StatusInternalServerError)
-		return
-	}
 	slog.Info("registration email sent", "to", req.Email)
 
 	w.WriteHeader(http.StatusAccepted)
@@ -197,8 +197,11 @@ func main() {
 	}
 
 	server := &http.Server{
-		Addr:    ":" + port,
-		Handler: mux,
+		Addr:              ":" + port,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
 	}
 
 	go func() {
@@ -227,3 +230,4 @@ func main() {
 
 	logger.Info("mailer stopped")
 }
+
