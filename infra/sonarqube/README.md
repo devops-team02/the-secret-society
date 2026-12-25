@@ -19,8 +19,10 @@ Each scan produces a report in SonarQube with the following sections:
 Ratings range from `A` (best, no issues) to `E` (worst, blocker issues). Clicking any metric or issue opens the exact file and line with an explanation of how to fix it.
 
 ## Jenkins integration
+Jenkins should be launched first, before the the SonarQube.
 Jenkins configuration is already automated via Ansible and JCasC (`infra/jenkins/ansible/`):
 - The pipeline script is in `infra/jenkins/pipelines/sonar.Jenkinsfile`. The pipeline is based on the official documentation: https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/ci-integration/jenkins-integration.
+- On each run, the pipeline reads the SonarQube token from AWS SSM Parameter Store at `/secret-society/sonarqube/token`, runs SonarScanner for `http://10.0.2.20:9000`, and waits for the Quality Gate result. No manual reconfiguration in Jenkins is needed after rebuilding SonarQube.
 
 ## How to activate pipeline
 Analysis is currently triggered manually.
@@ -33,7 +35,7 @@ export AWS_PROFILE=secret-society
 
 2. Start the NAT, Jenkins, and SonarQube instances (if they are stopped):
 ```bash
-aws ec2 start-instances --region eu-north-1 --instance-ids i-07f6abad962e0b01a i-0f14afe90de190272 i-0dc9caca8327a739a
+aws ec2 start-instances --region eu-north-1 --instance-ids i-07f6abad962e0b01a i-0f14afe90de190272 i-0db66a377506c399a
 ```
 
 3. Forward Jenkins port 8080 via SSM:
@@ -46,17 +48,17 @@ Open `http://localhost:8080` and log in as `admin` (you can get the password, by
 
 5. To view the detailed report in SonarQube UI, open a second terminal and forward port 9000 via SSM:
 ```bash
-aws ssm start-session --region eu-north-1 --target i-0dc9caca8327a739a --document-name AWS-StartPortForwardingSession --parameters "portNumber=9000,localPortNumber=9000"
+aws ssm start-session --region eu-north-1 --target i-0db66a377506c399a --document-name AWS-StartPortForwardingSession --parameters "portNumber=9000,localPortNumber=9000"
 ```
 Open `http://localhost:9000`, log in as `admin` (ask Denys for the current SonarQube UI password), and go to `Projects -> the-secret-society` to inspect the Quality Gate status, metrics, and issues.
 
 6. Stop the instances when finished:
 ```bash
-aws ec2 stop-instances --region eu-north-1 --instance-ids i-07f6abad962e0b01a i-0f14afe90de190272 i-0dc9caca8327a739a
+aws ec2 stop-instances --region eu-north-1 --instance-ids i-07f6abad962e0b01a i-0f14afe90de190272 i-0db66a377506c399a
 ```
 
 ## How to open SonarQube UI
-Use the `i-0dc9caca8327a739a` in case no one had rebuild the infrastructure. If the instance ID changed after a rebuild, get the current ID and private IP from `infra/terraform/sonar_setup`:
+Use the `i-0db66a377506c399a` in case no one had rebuild the infrastructure. If the instance ID changed after a rebuild, just look it up on aws, or get the current ID and private IP from `infra/terraform/sonar_setup`:
 ```bash
 cd infra/terraform/sonar_setup
 terraform output
@@ -64,7 +66,7 @@ terraform output
 
 Forward port 9000 via SSM:
 ```bash
-aws ssm start-session --region eu-north-1 --target i-0dc9caca8327a739a --document-name AWS-StartPortForwardingSession --parameters "portNumber=9000,localPortNumber=9000"
+aws ssm start-session --region eu-north-1 --target i-0db66a377506c399a --document-name AWS-StartPortForwardingSession --parameters "portNumber=9000,localPortNumber=9000"
 ```
 
 Open `http://localhost:9000` and log in as `admin` (ask Denys for the current password).
@@ -94,47 +96,11 @@ terraform init
 terraform plan
 terraform apply
 ```
+Terraform will ask for `sonar_admin_password` (at least 12 characters with an uppercase letter, a lowercase letter, a digit, and a special character).
 
-4. Wait 2-3 minutes for the EC2 instance to boot and for Docker and SonarQube to start.
-
-5. Forward port 9000 using `<SONAR_INSTANCE_ID>` from `terraform output`:
+4. Wait 3-4 minutes for the EC2 instance to boot and for `setup.sh` to finish. Verify the token was saved to SSM:
 ```bash
-aws ssm start-session --region eu-north-1 --target <SONAR_INSTANCE_ID> --document-name AWS-StartPortForwardingSession --parameters "portNumber=9000,localPortNumber=9000"
+aws ssm get-parameter --name /secret-society/sonarqube/token --region eu-north-1 --query 'Parameter.{Name:Name,Type:Type,LastModifiedDate:LastModifiedDate}'
 ```
 
-6. Open `http://localhost:9000` and complete the setup steps in the next section.
-
-## Steps required after rebuilding infrastructure
-(those manual steps required after rebuliding the infrastructure will be removed in later updates, to fully automate the deploying)
-SonarQube stores its settings in Postgresql, so after creating a new SonarQube EC2 you need to do these steps in the SonarQube UI:
-1. Log in using login `admin` and password `admin`.
-2. Change the password.
-3. Generate a token named `JenkinsToken` in `My Account -> Security` (Global Analysis Token).
-4. Allow webhooks to private VPC addresses in `Administration -> Configuration -> General settings -> Security -> Webhooks -> Allowed addresses`: add `10.0.0.0/16`.
-5. Create a global webhook in `Administration -> Configuration -> Webhooks`:
-   - URL: `http://<JENKINS_PRIVATE_IP>:8080/sonarqube-webhook/`
-   - Secret: leave empty
-66. Re-run the Jenkins Ansible playbook on the Jenkins EC2 so JCasC updates Jenkins with the new SonarQube URL and token:
-```bash
-aws ssm start-session --region eu-north-1 --target <JENKINS_INSTANCE_ID>
-```
-On the Jenkins server:
-```bash
-sudo -i
-BRANCH=main
-umask 077
-cat <<'EOF' > /root/jenkins-vars.json
-{
-  "jenkins_admin_password": "<JENKINS_ADMIN_PASSWORD>",
-  "sonarqube_url": "http://<SONAR_PRIVATE_IP>:9000",
-  "sonarqube_token": "<SONAR_TOKEN>"
-}
-EOF
-
-rm -rf /root/secretsociety
-git clone -b "$BRANCH" https://github.com/devops-team02/the-secret-society.git /root/secretsociety
-printf '[jenkins]\nlocalhost ansible_connection=local\n' > /root/inv.ini
-cd /root/secretsociety/infra/jenkins/ansible
-ansible-playbook -i /root/inv.ini jenkins.yml -e @/root/jenkins-vars.json
-cd /root && rm -rf /root/jenkins-vars.json /root/secretsociety /root/inv.ini
-```
+Once the token appears in SSM, SonarQube is fully configured and ready for Jenkins builds. 
