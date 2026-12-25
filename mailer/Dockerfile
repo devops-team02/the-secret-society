@@ -7,6 +7,7 @@ RUN go build -o /mailer ./cmd/mailer
 FROM alpine:3.24
 
 COPY --from=build /mailer /mailer
+COPY --from=build /src/cmd/mailer/templates /cmd/mailer/templates
 
 USER nobody
 EXPOSE 8080
