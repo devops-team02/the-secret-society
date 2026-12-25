@@ -21,6 +21,7 @@ resource "aws_instance" "jenkins" {
   ami                    = data.aws_ssm_parameter.ubuntu.value
   instance_type          = var.jenkins_instance_type
   subnet_id              = module.mgmt_network.app_subnet_id
+  private_ip             = var.jenkins_private_ip
   vpc_security_group_ids = [aws_security_group.jenkins.id]
   iam_instance_profile   = "secret-society-jenkins"
 
