@@ -10,4 +10,3 @@ aws ssm put-parameter \
   --type SecureString \
   --overwrite \
   --region "$region"
-

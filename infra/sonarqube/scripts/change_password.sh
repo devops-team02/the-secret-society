@@ -37,4 +37,3 @@ curl -s -f -X POST \
   --data-urlencode "login=${login}" \
   --data-urlencode "password=${new_password}" \
   --data-urlencode "previousPassword=${old_password}"
-

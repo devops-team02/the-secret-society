@@ -21,4 +21,3 @@ if [ -z "$token" ] || [ "$token" = "null" ]; then
 fi
 
 echo "$token"
-

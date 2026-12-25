@@ -33,4 +33,3 @@ fi
 if [ -f "./profiles/go.xml" ]; then
   ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/go.xml" go "SecretSociety Go"
 fi
-

@@ -103,4 +103,4 @@ Terraform will ask for `sonar_admin_password` (at least 12 characters with an up
 aws ssm get-parameter --name /secret-society/sonarqube/token --region eu-north-1 --query 'Parameter.{Name:Name,Type:Type,LastModifiedDate:LastModifiedDate}'
 ```
 
-Once the token appears in SSM, SonarQube is fully configured and ready for Jenkins builds. 
+Once the token appears in SSM, SonarQube is fully configured and ready for Jenkins builds.

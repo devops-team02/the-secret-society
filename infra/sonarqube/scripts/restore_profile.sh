@@ -18,4 +18,3 @@ curl -s -f -X POST \
   -H 'Content-Type: application/x-www-form-urlencoded' \
   --data-urlencode "language=${language}" \
   --data-urlencode "qualityProfile=${profile_name}"
-
