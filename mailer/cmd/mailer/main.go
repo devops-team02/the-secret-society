@@ -230,4 +230,3 @@ func main() {
 
 	logger.Info("mailer stopped")
 }
-
