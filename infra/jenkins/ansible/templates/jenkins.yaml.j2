@@ -28,6 +28,8 @@ jenkins:
             value: eu-north-1
           - key: ECR_REGISTRY
             value: 785036184269.dkr.ecr.eu-north-1.amazonaws.com
+          - key: SONAR_HOST_URL
+            value: "{{ sonarqube_url | default('http://10.0.2.20:9000') }}"
 
 appearance:
   themeManager:
@@ -37,22 +39,6 @@ appearance:
 unclassified:
   location:
     url: "{{ jenkins_url | default('http://localhost:8080/') }}"
-  sonarglobalconfiguration:
-    buildWrapperEnabled: true
-    installations:
-      - name: "SonarQubeInstance"
-        serverUrl: "{{ sonarqube_url }}"
-        credentialsId: "sonarqube-token"
-
-credentials:
-  system:
-    domainCredentials:
-      - credentials:
-          - string:
-              scope: GLOBAL
-              id: "sonarqube-token"
-              secret: "{{ sonarqube_token }}"
-              description: "SonarQube authentication token"
 
 tool:
   sonarRunnerInstallation:
