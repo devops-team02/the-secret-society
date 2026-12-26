@@ -41,7 +41,9 @@ func buildMessage(user, to, subject, templatePath string, data any) ([]byte, err
 	return body.Bytes(), nil
 }
 
-func sendMail(to, subject, templatePath string, data any) error {
+var sendMail = smtpSend
+
+func smtpSend(to, subject, templatePath string, data any) error {
 	host := os.Getenv("SMTP_HOST")
 	port := os.Getenv("SMTP_PORT")
 	user := os.Getenv("SMTP_USER")
