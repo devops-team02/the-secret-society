@@ -265,3 +265,11 @@ tfplan.json
 *_override.tf.json
 crash.log
 crash.*.log
+
+# Playwright
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+/playwright/.cache/
+/playwright/.auth/
