@@ -97,6 +97,76 @@ class MapEventsApiTests(TestCase):
         missing_res = self.client.delete(leave_url)
         self.assertEqual(missing_res.status_code, 404)
 
+    def _detail_url(self, entry_id=None):
+        return reverse(
+            "map-event-detail", kwargs={"entry_id": entry_id or self.entry.id}
+        )
+
+    def _patch(self, data, entry_id=None):
+        return self.client.patch(
+            self._detail_url(entry_id),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+    def test_get_event_matches_list(self):
+        response = self.client.get(self._detail_url())
+        self.assertEqual(response.status_code, 200)
+        listed = self.client.get(reverse("map-events")).json()["events"][0]
+        self.assertEqual(response.json(), listed)
+
+    def test_creator_can_edit_event(self):
+        self.client.force_login(self.user)
+        response = self._patch({"title": "New title"})
+        self.assertEqual(response.status_code, 200)
+        self.entry.refresh_from_db()
+        self.assertEqual(self.entry.title, "New title")
+        self.assertEqual(self.entry.description, "At the old clocktower")
+
+    def test_edit_with_invalid_data_changes_nothing(self):
+        self.client.force_login(self.user)
+        for data in (
+            {"title": ""},
+            {"title": "New", "latitude": "abc"},
+            {"title": "New", "longitude": 500},
+            {"title": "New", "event_date": "tomorrow"},
+        ):
+            with self.subTest(data=data):
+                self.assertEqual(self._patch(data).status_code, 400)
+                self.entry.refresh_from_db()
+                self.assertEqual(self.entry.title, "Secret Meetup")
+
+    def test_creator_can_delete_event_with_participants(self):
+        MapEntryParticipant.objects.create(
+            entry=self.entry, user=self.other_user
+        )
+        self.client.force_login(self.user)
+        response = self.client.delete(self._detail_url())
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(MapEntry.objects.count(), 0)
+        self.assertEqual(MapEntryParticipant.objects.count(), 0)
+
+    def test_edit_and_delete_require_login(self):
+        self.assertEqual(self._patch({"title": "X"}).status_code, 401)
+        response = self.client.delete(self._detail_url())
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(MapEntry.objects.count(), 1)
+
+    def test_other_user_cannot_edit_or_delete(self):
+        self.client.force_login(self.other_user)
+        self.assertEqual(self._patch({"title": "X"}).status_code, 403)
+        response = self.client.delete(self._detail_url())
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(MapEntry.objects.count(), 1)
+
+    def test_missing_event_returns_404(self):
+        self.client.force_login(self.user)
+        missing = uuid.uuid4()
+        url = self._detail_url(missing)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self._patch({"title": "X"}, missing).status_code, 404)
+        self.assertEqual(self.client.delete(url).status_code, 404)
+
     def test_is_joined_field(self):
         url = reverse("map-events")
         MapEntryParticipant.objects.create(
@@ -145,3 +215,13 @@ class MapEventsApiTests(TestCase):
             "get_list_participant_map_event", kwargs={"entry_id": uuid.uuid4()}
         )
         self.assertEqual(self.client.get(missing).status_code, 404)
+
+    def test_event_detail_keeps_is_joined(self):
+        MapEntryParticipant.objects.create(entry=self.entry, user=self.user)
+        self.assertFalse(
+            self.client.get(self._detail_url()).json()["is_joined"]
+        )
+
+        self.client.force_login(self.user)
+        self.assertTrue(self.client.get(self._detail_url()).json()["is_joined"])
+        self.assertTrue(self._patch({"title": "New"}).json()["is_joined"])

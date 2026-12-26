@@ -7,6 +7,7 @@ from map_events.views import (
     get_list_participant_map_event,
     join_map_event,
     leave_map_event,
+    map_event_detail,
     map_events_list_create,
 )
 from users.views import (
@@ -48,6 +49,11 @@ urlpatterns = [
     path("api/auth/logout/", logout_view, name="logout"),
     path("api/auth/me/", me, name="me"),
     path("api/map/events/", map_events_list_create, name="map-events"),
+    path(
+        "api/map/events/<uuid:entry_id>/",
+        map_event_detail,
+        name="map-event-detail",
+    ),
     path(
         "api/map/events/<uuid:entry_id>/join/",
         join_map_event,

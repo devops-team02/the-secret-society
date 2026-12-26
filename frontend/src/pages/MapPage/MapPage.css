@@ -252,6 +252,7 @@
 }
 
 .event-info button.secondary,
+.event-info button.danger,
 .event-form button.secondary {
   color: var(--text);
   background: none;
@@ -262,6 +263,14 @@
 .event-form button.secondary:hover {
   color: var(--gold-bright);
   border-color: var(--gold);
+}
+
+.event-info button.danger {
+  color: var(--error);
+}
+
+.event-info button.danger:hover {
+  border-color: var(--error);
 }
 
 .event-info [role='alert'],

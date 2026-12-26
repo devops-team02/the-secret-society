@@ -1,9 +1,18 @@
 import { useState } from 'react'
 
-export default function EventForm({ position, onSubmit, onCancel }) {
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [eventDate, setEventDate] = useState('')
+// datetime-local inputs need local time as YYYY-MM-DDTHH:mm
+function toInputDate(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+  return local.toISOString().slice(0, 16)
+}
+
+// Pass `event` to edit an existing event; without it the form creates one.
+export default function EventForm({ event, position, onSubmit, onCancel }) {
+  const [title, setTitle] = useState(event?.title ?? '')
+  const [description, setDescription] = useState(event?.description ?? '')
+  const [eventDate, setEventDate] = useState(toInputDate(event?.event_date))
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
 
@@ -27,7 +36,7 @@ export default function EventForm({ position, onSubmit, onCancel }) {
 
   return (
     <form className="event-form" onSubmit={handleSubmit}>
-      <h2>New event</h2>
+      <h2>{event ? 'Edit event' : 'New event'}</h2>
       <p className="event-coords">
         {position.lat.toFixed(5)}, {position.lng.toFixed(5)}
       </p>
@@ -49,7 +58,7 @@ export default function EventForm({ position, onSubmit, onCancel }) {
           Cancel
         </button>
         <button type="submit" disabled={sending}>
-          {sending ? 'Saving...' : 'Add event'}
+          {sending ? 'Saving...' : event ? 'Save changes' : 'Add event'}
         </button>
       </div>
     </form>

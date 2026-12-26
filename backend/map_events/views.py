@@ -5,7 +5,7 @@ import urllib.request
 from decimal import Decimal, InvalidOperation
 
 from django.db.models import Count
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
@@ -143,6 +143,95 @@ def map_events_list_create(request):
     _notify_mailer("event_created", entry, request.user)
     return JsonResponse(
         _serialize_entry(entry, participant_count=0), status=201
+    )
+
+
+def _parse_event_fields(body):
+    """Validate the event fields present in body. Raises ValueError."""
+    if not isinstance(body, dict):
+        raise ValueError("JSON object expected")
+
+    fields = {}
+    if "title" in body:
+        title = str(body["title"] or "").strip()
+        if not title:
+            raise ValueError("title is required")
+        if len(title) > 150:
+            raise ValueError("title is too long (max 150 characters)")
+        fields["title"] = title
+
+    if "description" in body:
+        fields["description"] = str(body["description"] or "").strip()
+
+    for name, limit in (("latitude", 90), ("longitude", 180)):
+        if name in body:
+            try:
+                value = Decimal(str(body[name]))
+                valid = abs(value) <= limit
+            except InvalidOperation:
+                valid = False
+            if not valid:
+                raise ValueError(f"Valid {name} is required")
+            fields[name] = value
+
+    if "event_date" in body:
+        event_date = None
+        if body["event_date"]:
+            event_date = parse_datetime(str(body["event_date"]))
+            if event_date is None:
+                raise ValueError("Invalid event_date format (use ISO 8601)")
+        fields["event_date"] = event_date
+
+    return fields
+
+
+def _is_joined(entry, user):
+    return (
+        user.is_authenticated and entry.participants.filter(user=user).exists()
+    )
+
+
+@csrf_exempt
+@require_http_methods(["GET", "PATCH", "DELETE"])
+def map_event_detail(request, entry_id):
+    try:
+        entry = MapEntry.objects.select_related("created_by").get(id=entry_id)
+    except MapEntry.DoesNotExist:
+        return JsonResponse({"error": "Event not found"}, status=404)
+
+    if request.method == "GET":
+        is_joined = _is_joined(entry, request.user)
+        return JsonResponse(
+            _serialize_entry(entry, is_joined=is_joined), status=200
+        )
+
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Authentication required"}, status=401)
+    if entry.created_by_id != request.user.id:
+        return JsonResponse(
+            {"error": "Only the creator can change this event"}, status=403
+        )
+
+    if request.method == "DELETE":
+        entry.delete()
+        return HttpResponse(status=204)
+
+    try:
+        body = json.loads(request.body)
+    except ValueError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    try:
+        fields = _parse_event_fields(body)
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+    for name, value in fields.items():
+        setattr(entry, name, value)
+    entry.save()
+    is_joined = _is_joined(entry, request.user)
+    return JsonResponse(
+        _serialize_entry(entry, is_joined=is_joined), status=200
     )
 
 
