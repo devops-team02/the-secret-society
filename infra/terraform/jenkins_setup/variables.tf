@@ -30,3 +30,9 @@ variable "jenkins_instance_type" {
   type    = string
   default = "c7i-flex.large"
 }
+
+variable "jenkins_private_ip" {
+  type        = string
+  description = "Static private IP for Jenkins"
+  default     = "10.0.2.182"
+}

@@ -18,3 +18,19 @@ resource "aws_iam_role_policy_attachment" "sonar" {
   role       = aws_iam_role.sonar.name
   policy_arn = each.value
 }
+
+resource "aws_iam_role_policy" "sonar_ssm" {
+  name = "put-sonar-token-ssm"
+  role = aws_iam_role.sonar.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "ssm:PutParameter"
+        Resource = "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/secret-society/sonarqube/token"
+      }
+    ]
+  })
+}

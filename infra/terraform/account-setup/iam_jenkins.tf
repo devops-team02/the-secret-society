@@ -63,3 +63,19 @@ resource "aws_iam_role_policy" "jenkins_ecr" {
     ]
   })
 }
+
+resource "aws_iam_role_policy" "jenkins_sonar_ssm" {
+  name = "get-sonar-token-ssm"
+  role = aws_iam_role.jenkins.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "ssm:GetParameter"
+        Resource = "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/secret-society/sonarqube/token"
+      }
+    ]
+  })
+}

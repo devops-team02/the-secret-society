@@ -6,17 +6,12 @@ pipeline {
             steps {
                 script {
                     def scannerHome = tool 'SonarScanner'
-                    withSonarQubeEnv('SonarQubeInstance') {
-                        sh "${scannerHome}/bin/sonar-scanner"
-                    }
-                }
-            }
-        }
-
-        stage('Quality Gate') {
-            steps {
-                timeout(time: 5, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+                    sh """
+                        set +x
+                        SONAR_TOKEN=\$(aws ssm get-parameter --name /secret-society/sonarqube/token --with-decryption --query Parameter.Value --output text)
+                        export SONAR_TOKEN
+                        ${scannerHome}/bin/sonar-scanner -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300
+                    """
                 }
             }
         }
