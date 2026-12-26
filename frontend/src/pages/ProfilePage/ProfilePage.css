@@ -1,0 +1,24 @@
+.profile-info {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 12px 24px;
+  margin: 0;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.profile-info dt {
+  color: var(--muted);
+}
+
+.profile-info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile .profile-saved {
+  margin: 0;
+  color: var(--gold-bright);
+}

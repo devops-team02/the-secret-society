@@ -53,6 +53,13 @@ export function getMe() {
   return request('/api/auth/me/')
 }
 
+export function updateDisplayName(displayName) {
+  return request('/api/auth/profile/', {
+    method: 'PATCH',
+    body: JSON.stringify({ display_name: displayName }),
+  })
+}
+
 export function getMapEvents() {
   return request('/api/map/events/')
 }
