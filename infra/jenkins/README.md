@@ -15,7 +15,15 @@ jenkins/
 
 | Job | Does | Main parameters |
 |---|---|---|
-| `backend` | test | |
+| `build_push` | Builds, Trivy-scans, and optionally pushes Docker images for one or all services (`infra/jenkins/pipelines/build_push.Jenkinsfile`) | `SERVICE` (`all`, `backend`, `frontend`, `mailer`, `loadbalancer`), `IMAGE_TAG` (optional, defaults to git SHA), `PUSH_TO_ECR` (`true`/`false`), `GIT_BRANCH` (default `main`) |
+| `sonar` | Runs SonarQube analysis and checks Quality Gate (`infra/jenkins/pipelines/sonar.Jenkinsfile`) | — |
+
+### Running `build_push`
+1. Open the `build_push` job in Jenkins and click **Build with Parameters**.
+2. Choose `SERVICE`: `all` to build all four services, or a single service (`backend`, `frontend`, `mailer`, `loadbalancer`).
+3. Leave `IMAGE_TAG` empty to tag with the short Git commit SHA, or enter a custom tag.
+4. Set `PUSH_TO_ECR` to `true` to push to AWS ECR, or `false` for a build-and-scan-only run.
+5. Set `GIT_BRANCH` to the branch you want to build (defaults to `main`).[cite: 11, 12]
 
 ## Open Jenkins
 ```powershell

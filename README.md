@@ -73,3 +73,9 @@ Configured Google Gemini (AI Studio) for automated pull request reviews in GitHu
 
 ### Security
 - The API key is stored in repository Settings -> Secrets and variables -> Actions
+
+---
+
+## CI/CD (Jenkins)
+
+Docker image builds, Trivy vulnerability scans, and AWS ECR pushes are handled by a single parameterized Jenkins pipeline (`infra/jenkins/pipelines/build_push.Jenkinsfile`). See `infra/jenkins/README.md` for parameters and usage instructions.[cite: 11, 12, 13]
