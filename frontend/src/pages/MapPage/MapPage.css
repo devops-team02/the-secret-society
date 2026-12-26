@@ -117,6 +117,27 @@
   white-space: pre-line;
 }
 
+.event-info .participants-button {
+  align-self: flex-start;
+  padding: 0;
+  font-size: 14px;
+  color: var(--muted);
+  background: none;
+}
+
+.event-info .participants-button:hover {
+  color: var(--gold-bright);
+  background: none;
+}
+
+/* long list scrolls inside the popup */
+.participant-list {
+  max-height: 120px;
+  margin: 0;
+  padding-left: 20px;
+  overflow-y: auto;
+}
+
 .event-badge {
   align-self: flex-start;
   padding: 2px 8px;

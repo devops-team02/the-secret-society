@@ -96,3 +96,11 @@ export function deleteMapEvent(id) {
 export function joinMapEvent(id) {
   return request(`/api/map/events/${id}/join/`, { method: 'POST' })
 }
+
+export function leaveMapEvent(id) {
+  return request(`/api/map/events/${id}/leave/`, { method: 'DELETE' })
+}
+
+export function getEventParticipants(id) {
+  return request(`/api/map/events/${id}/list-participant/`)
+}

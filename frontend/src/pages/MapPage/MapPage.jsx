@@ -8,9 +8,11 @@ import EventForm from './EventForm'
 import {
   createMapEvent,
   deleteMapEvent,
+  getEventParticipants,
   getMapEvents,
   getMe,
   joinMapEvent,
+  leaveMapEvent,
   updateMapEvent,
 } from '../../services/api'
 import '../HomePage/HomePage.css'
@@ -96,23 +98,62 @@ function AuthorActions({ event, onEdit, onDelete }) {
   )
 }
 
-function EventPopup({ event, user, onJoin, onEdit, onDelete }) {
-  const [joining, setJoining] = useState(false)
-  const [joined, setJoined] = useState(false)
+function EventPopup({ event, user, onChange, onEdit, onDelete }) {
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [showList, setShowList] = useState(false)
+  const [participants, setParticipants] = useState([])
   const isAuthor = Boolean(user?.id) && user.id === event.created_by?.id
 
-  async function handleJoin() {
-    setJoining(true)
-    setError('')
+  async function loadParticipants() {
     try {
-      await onJoin(event.id)
-      setJoined(true)
+      const data = await getEventParticipants(event.id)
+      setParticipants(data.participants)
     } catch (err) {
       setError(err.message)
-    } finally {
-      setJoining(false)
     }
+  }
+
+  async function handleListClick() {
+    if (showList) {
+      setShowList(false)
+      return
+    }
+
+    setError('')
+    await loadParticipants()
+    setShowList(true)
+  }
+
+  async function handleJoin() {
+    setLoading(true)
+    setError('')
+    try {
+      await joinMapEvent(event.id)
+    } catch (err) {
+      setError(err.message)
+    }
+    // reload even after an error, maybe the user already joined in another tab
+    await onChange()
+    if (showList) {
+      await loadParticipants()
+    }
+    setLoading(false)
+  }
+
+  async function handleLeave() {
+    setLoading(true)
+    setError('')
+    try {
+      await leaveMapEvent(event.id)
+    } catch (err) {
+      setError(err.message)
+    }
+    await onChange()
+    if (showList) {
+      await loadParticipants()
+    }
+    setLoading(false)
   }
 
   // Clicks must not reach the map: Leaflet would treat a click on a button
@@ -123,14 +164,36 @@ function EventPopup({ event, user, onJoin, onEdit, onDelete }) {
       {event.status === 'PENDING' && <span className="event-badge">Pending approval</span>}
       <p className="event-date">{formatDate(event.event_date)}</p>
       {event.description && <p className="event-description">{event.description}</p>}
-      <p className="event-participants">Participants: {event.participant_count ?? 0}</p>
-      {error && <p role="alert">{error}</p>}
-      {user ? (
-        <button type="button" onClick={handleJoin} disabled={joining || joined}>
-          {joined ? 'Joined' : joining ? 'Joining...' : 'Join Event'}
+
+      {event.participant_count === 0 && <p className="event-participants">No participants yet</p>}
+
+      {/* guests see only the number, the API returns names only to logged-in users */}
+      {event.participant_count > 0 && !user && (
+        <p className="event-participants">Participants: {event.participant_count}</p>
+      )}
+      {event.participant_count > 0 && user && (
+        <button type="button" className="participants-button" onClick={handleListClick}>
+          Participants: {event.participant_count} {showList ? '▾' : '▸'}
         </button>
-      ) : (
-        <a className="event-login" href="/login">Log in to join</a>
+      )}
+      {event.participant_count > 0 && showList && (
+        <ul className="participant-list">
+          {participants.map((participant) => (
+            <li key={participant.id}>{participant.display_name}</li>
+          ))}
+        </ul>
+      )}
+
+      {error && <p role="alert">{error}</p>}
+
+      {!user && <a className="event-login" href="/login">Log in to join</a>}
+      {user && !event.is_joined && (
+        <button type="button" onClick={handleJoin} disabled={loading}>Join Event</button>
+      )}
+      {user && event.is_joined && (
+        <button type="button" className="secondary" onClick={handleLeave} disabled={loading}>
+          Leave Event
+        </button>
       )}
       {isAuthor && <AuthorActions event={event} onEdit={onEdit} onDelete={onDelete} />}
     </div>
@@ -234,11 +297,6 @@ export default function MapPage() {
     setMessage('Event deleted.')
   }
 
-  async function handleJoin(id) {
-    await joinMapEvent(id)
-    await loadEvents()
-  }
-
   return (
     <div className="map-page">
       <header className="home-header">
@@ -266,11 +324,17 @@ export default function MapPage() {
 
           {events.map((event) => (
             <EventMarker key={event.id} event={event}>
-              <Popup className="event-popup" minWidth={220} maxWidth={300}>
+              {/* 190px on top is free space for the opened participant list */}
+              <Popup
+                className="event-popup"
+                minWidth={220}
+                maxWidth={300}
+                autoPanPaddingTopLeft={[5, 190]}
+              >
                 <EventPopup
                   event={event}
                   user={user}
-                  onJoin={handleJoin}
+                  onChange={loadEvents}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
                 />
