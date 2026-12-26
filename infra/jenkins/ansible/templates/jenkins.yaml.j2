@@ -7,7 +7,7 @@ jenkins:
     <p>
     <a href="https://github.com/devops-team02/the-secret-society">Repo</a>
     </p>
-    <p><b>backend</b> builds the backend image and pushes it to ECR.</p>
+    <p><b>build_push</b> builds, scans, and pushes service images to ECR.</p>
     <p><i>Configured by Ansible and JCasC. Changes made in the UI are lost when Jenkins is rebuilt.</i></p>
   numExecutors: 2
   securityRealm:
@@ -53,11 +53,8 @@ tool:
 jobs:
   - script: |
       def jobs = [
-        backend:      'Builds the backend image and pushes it to ECR.',
-        frontend:     'Builds the frontend image and pushes it to ECR.',
-        mailer:       'Builds the mailer image and pushes it to ECR.',
-        loadbalancer: 'Builds the loadbalancer image and pushes it to ECR.',
-        sonar:        'Static code analyzing for vulnerabilities, code smells, code duplications and so on.'
+        build_push: 'Builds, Trivy-scans, and pushes Docker images for one or all services to ECR.',
+        sonar:      'Static code analyzing for vulnerabilities, code smells, code duplications and so on.'
       ]
       jobs.each { jobName, jobText ->
         pipelineJob(jobName) {
