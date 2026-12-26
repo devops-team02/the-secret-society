@@ -20,16 +20,28 @@ done
 token=$(./scripts/create_token.sh "$sonar_url" "$login" "$new_password" "$TOKEN_NAME" "$TOKEN_TYPE")
 ./scripts/save_token_ssm.sh "$SSM_TOKEN_PARAM" "$token" "$AWS_REGION"
 
-# restore custom Quality Profiles and set them as default (when exported profiles exist)
+# create project
+./scripts/create_project.sh "$sonar_url" "$login" "$new_password" "$PROJECT_KEY" "$PROJECT_NAME"
+
+# restore custom Quality Profiles and attach them to the project
 if [ -f "./profiles/docker.xml" ]; then
-  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/docker.xml" docker "SecretSociety Docker"
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/docker.xml" docker "SecretSociety Docker" "$PROJECT_KEY"
 fi
 if [ -f "./profiles/terraform.xml" ]; then
-  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/terraform.xml" terraform "SecretSociety Terraform"
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/terraform.xml" terraform "SecretSociety Terraform" "$PROJECT_KEY"
 fi
 if [ -f "./profiles/python.xml" ]; then
-  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/python.xml" py "SecretSociety Python"
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/python.xml" py "SecretSociety Python" "$PROJECT_KEY"
 fi
 if [ -f "./profiles/go.xml" ]; then
-  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/go.xml" go "SecretSociety Go"
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/go.xml" go "SecretSociety Go" "$PROJECT_KEY"
+fi
+if [ -f "./profiles/js.xml" ]; then
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/js.xml" js "SecretSociety JS" "$PROJECT_KEY"
+fi
+if [ -f "./profiles/secrets.xml" ]; then
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/secrets.xml" secrets "SecretSociety Secrets" "$PROJECT_KEY"
+fi
+if [ -f "./profiles/text.xml" ]; then
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/text.xml" text "SecretSociety Text" "$PROJECT_KEY"
 fi
