@@ -1,0 +1,97 @@
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.profile-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: 6px;
+}
+
+.profile-row dt {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.profile-row dd {
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.profile-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.profile .profile-edit {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.profile .profile-edit:hover {
+  color: var(--gold-bright);
+  background: transparent;
+  border-color: var(--gold);
+}
+
+.profile-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-edit-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.profile .profile-cancel {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+.profile .profile-cancel:hover {
+  background: transparent;
+  border-color: var(--gold);
+}
+
+.profile .profile-edit-form [role='alert'] {
+  text-align: left;
+}
+
+.profile-rank {
+  display: inline-block;
+  padding: 2px 10px;
+  font-family: var(--font-heading);
+  color: var(--gold-bright);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+}
+
+.profile .profile-saved {
+  text-align: left;
+  color: var(--gold-bright);
+}
