@@ -10,8 +10,18 @@ const RANKS = {
   ARCHITECT: 'Architect',
 }
 
+function PencilIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  )
+}
+
 export default function ProfilePage() {
   const [user, setUser] = useState(null)
+  const [editing, setEditing] = useState(false)
   const [name, setName] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -19,24 +29,32 @@ export default function ProfilePage() {
 
   useEffect(() => {
     getMe()
-      .then((data) => {
-        setUser(data)
-        setName(data.display_name)
-      })
+      .then(setUser)
       .catch(() => {
         window.location.href = '/login'
       })
   }, [])
 
+  function startEditing() {
+    setName(user.display_name)
+    setError('')
+    setSaved(false)
+    setEditing(true)
+  }
+
+  function cancelEditing() {
+    setError('')
+    setEditing(false)
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     setSaving(true)
     setError('')
-    setSaved(false)
     try {
       const data = await updateDisplayName(name)
       setUser(data)
-      setName(data.display_name)
+      setEditing(false)
       setSaved(true)
     } catch (err) {
       setError(err.message)
@@ -52,30 +70,57 @@ export default function ProfilePage() {
       <h1>Your profile</h1>
 
       <dl className="profile-info">
-        <dt>Name</dt>
-        <dd>{user.display_name}</dd>
-        <dt>Email</dt>
-        <dd>{user.email}</dd>
-        <dt>Rank</dt>
-        <dd>{RANKS[user.rank] ?? user.rank}</dd>
+        <div className="profile-row">
+          <dt>Name</dt>
+          {editing ? (
+            <dd>
+              <form className="profile-edit-form" onSubmit={handleSubmit}>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={50}
+                  aria-label="Name"
+                  autoFocus
+                  required
+                />
+                <div className="profile-edit-actions">
+                  <button type="submit" disabled={saving || name.trim() === user.display_name}>
+                    {saving ? 'Saving...' : 'Save'}
+                  </button>
+                  <button type="button" className="profile-cancel" onClick={cancelEditing}>
+                    Cancel
+                  </button>
+                </div>
+                {error && <p role="alert">{error}</p>}
+              </form>
+            </dd>
+          ) : (
+            <dd className="profile-name">
+              <span>{user.display_name}</span>
+              <button
+                type="button"
+                className="profile-edit"
+                onClick={startEditing}
+                aria-label="Change name"
+                title="Change name"
+              >
+                <PencilIcon />
+              </button>
+            </dd>
+          )}
+          {saved && !editing && <p className="profile-saved">Name updated.</p>}
+        </div>
+        <div className="profile-row">
+          <dt>Email</dt>
+          <dd>{user.email}</dd>
+        </div>
+        <div className="profile-row">
+          <dt>Rank</dt>
+          <dd>
+            <span className="profile-rank">{RANKS[user.rank] ?? user.rank}</span>
+          </dd>
+        </div>
       </dl>
-
-      <form onSubmit={handleSubmit}>
-        <label>
-          Display name
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={50}
-            required
-          />
-        </label>
-        {error && <p role="alert">{error}</p>}
-        {saved && <p className="profile-saved">Name updated.</p>}
-        <button type="submit" disabled={saving || name.trim() === user.display_name}>
-          {saving ? 'Saving...' : 'Save'}
-        </button>
-      </form>
 
       <p className="switch">
         <a href="/">Back to home</a>
