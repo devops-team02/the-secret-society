@@ -44,7 +44,11 @@ def _notify_mailer(event_type: str, entry: MapEntry, user):
         logger.warning("Mailer notification failed: %s", exc)
 
 
-def _serialize_entry(entry: MapEntry, participant_count: int | None = None):
+def _serialize_entry(
+    entry: MapEntry,
+    participant_count: int | None = None,
+    is_joined: bool = False,
+):
     count = (
         participant_count
         if participant_count is not None
@@ -64,6 +68,7 @@ def _serialize_entry(entry: MapEntry, participant_count: int | None = None):
             "display_name": entry.created_by.display_name,
         },
         "participant_count": count,
+        "is_joined": is_joined,
         "created_at": entry.created_at.isoformat(),
     }
 
@@ -77,8 +82,21 @@ def map_events_list_create(request):
             .annotate(participant_count=Count("participants"))
             .all()
         )
+
+        joined_ids = set()
+        if request.user.is_authenticated:
+            joined_ids = set(
+                MapEntryParticipant.objects.filter(
+                    user=request.user
+                ).values_list("entry_id", flat=True)
+            )
+
         data = [
-            _serialize_entry(entry, participant_count=entry.participant_count)
+            _serialize_entry(
+                entry,
+                participant_count=entry.participant_count,
+                is_joined=entry.id in joined_ids,
+            )
             for entry in entries
         ]
         return JsonResponse({"events": data}, status=200)
@@ -167,6 +185,12 @@ def _parse_event_fields(body):
     return fields
 
 
+def _is_joined(entry, user):
+    return (
+        user.is_authenticated and entry.participants.filter(user=user).exists()
+    )
+
+
 @csrf_exempt
 @require_http_methods(["GET", "PATCH", "DELETE"])
 def map_event_detail(request, entry_id):
@@ -176,7 +200,10 @@ def map_event_detail(request, entry_id):
         return JsonResponse({"error": "Event not found"}, status=404)
 
     if request.method == "GET":
-        return JsonResponse(_serialize_entry(entry), status=200)
+        is_joined = _is_joined(entry, request.user)
+        return JsonResponse(
+            _serialize_entry(entry, is_joined=is_joined), status=200
+        )
 
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Authentication required"}, status=401)
@@ -202,7 +229,10 @@ def map_event_detail(request, entry_id):
     for name, value in fields.items():
         setattr(entry, name, value)
     entry.save()
-    return JsonResponse(_serialize_entry(entry), status=200)
+    is_joined = _is_joined(entry, request.user)
+    return JsonResponse(
+        _serialize_entry(entry, is_joined=is_joined), status=200
+    )
 
 
 @csrf_exempt
@@ -224,7 +254,7 @@ def join_map_event(request, entry_id):
         return JsonResponse({"error": "Already joined"}, status=409)
 
     _notify_mailer("event_joined", entry, request.user)
-    return JsonResponse(_serialize_entry(entry), status=201)
+    return JsonResponse(_serialize_entry(entry, is_joined=True), status=201)
 
 
 @csrf_exempt
@@ -246,3 +276,28 @@ def leave_map_event(request, entry_id):
         return JsonResponse({"error": "Not a participant"}, status=404)
 
     return JsonResponse(_serialize_entry(entry), status=200)
+
+
+@csrf_exempt
+@require_http_methods(["GET"])
+def get_list_participant_map_event(request, entry_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Authentication required"}, status=401)
+
+    if not MapEntry.objects.filter(id=entry_id).exists():
+        return JsonResponse({"error": "Event not found"}, status=404)
+
+    participants = (
+        MapEntryParticipant.objects.filter(entry_id=entry_id)
+        .select_related("user")
+        .order_by("joined_at")
+    )
+    data = [
+        {
+            "id": str(p.user_id),
+            "display_name": p.user.display_name,
+            "joined_at": p.joined_at.isoformat(),
+        }
+        for p in participants
+    ]
+    return JsonResponse({"participants": data})

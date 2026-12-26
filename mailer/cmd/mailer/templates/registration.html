@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+  <body style="font-family: Arial, sans-serif; color: #222;">
+    <h2>Welcome to Secret Society{{if .Name}}, {{.Name}}{{end}}!</h2>
+    <p>Please confirm your registration by clicking the button below:</p>
+    <p>
+      <a href="{{.Link}}" style="display: inline-block; padding: 10px 18px; background: #111; color: #fff; text-decoration: none; border-radius: 4px;">
+        Confirm Registration
+      </a>
+    </p>
+    <p style="font-size: 12px; color: #666;">Or copy this link: {{.Link}}</p>
+  </body>
+</html>

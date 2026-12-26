@@ -13,7 +13,11 @@ from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import (
+    require_GET,
+    require_http_methods,
+    require_POST,
+)
 
 from .models import EmailVerification
 
@@ -171,4 +175,39 @@ def logout_view(request):
 def me(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "not logged in"}, status=401)
+    return JsonResponse(user_data(request.user))
+
+
+@csrf_exempt
+@require_http_methods(["PATCH"])
+def update_profile(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "not logged in"}, status=401)
+
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "invalid json"}, status=400)
+
+    display_name = (data.get("display_name") or "").strip()
+    if not display_name:
+        return JsonResponse({"error": "Name can't be empty."}, status=400)
+    if len(display_name) > 50:
+        return JsonResponse(
+            {"error": "Name must be 50 characters or less."}, status=400
+        )
+
+    taken = (
+        User.objects.filter(display_name__iexact=display_name)
+        .exclude(pk=request.user.pk)
+        .exists()
+    )
+    if taken:
+        return JsonResponse(
+            {"error": "This name is already taken.", "code": "name_taken"},
+            status=409,
+        )
+
+    request.user.display_name = display_name
+    request.user.save(update_fields=["display_name"])
     return JsonResponse(user_data(request.user))
