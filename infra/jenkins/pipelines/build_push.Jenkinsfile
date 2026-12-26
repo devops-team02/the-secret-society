@@ -42,7 +42,7 @@ pipeline {
 
         stage('Login') {
             when {
-                expression { params.PUSH_TO_ECR }
+                expression { params.PUSH_TO_ECR && params.GIT_BRANCH == 'main' }
             }
             steps {
                 echo 'Logging in to ECR'
@@ -56,7 +56,7 @@ pipeline {
                     for (svc in services) {
                         def imageRepo = "${env.ECR_REGISTRY}/${svc}-repository"
                         echo "Building ${svc} image"
-                        sh "docker build -t ${imageRepo}:${env.TAG} -t ${imageRepo}:latest ./${svc}"
+                        sh "docker build -t ${imageRepo}:${env.TAG} ./${svc}"
                     }
                 }
             }
@@ -98,17 +98,14 @@ pipeline {
 
         stage('Push') {
             when {
-                expression { params.PUSH_TO_ECR }
+                expression { params.PUSH_TO_ECR && params.GIT_BRANCH == 'main' }
             }
             steps {
                 script {
                     for (svc in services) {
                         def imageRepo = "${env.ECR_REGISTRY}/${svc}-repository"
                         echo "Pushing ${svc} image to ECR"
-                        sh """
-                            docker push ${imageRepo}:${env.TAG}
-                            docker push ${imageRepo}:latest
-                        """
+                        sh "docker push ${imageRepo}:${env.TAG}"
                     }
                 }
             }
@@ -132,7 +129,7 @@ pipeline {
                         ])
                     }
                     echo "Cleaning up ${svc} Docker images"
-                    sh "docker rmi -f ${imageRepo}:${env.TAG} ${imageRepo}:latest || true"
+                    sh "docker rmi -f ${imageRepo}:${env.TAG} || true"
                 }
             }
             echo 'Cleaning workspace'
