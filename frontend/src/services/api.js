@@ -25,10 +25,15 @@ export async function registerUser({ email, password, displayName }) {
 }
 
 async function request(path, options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  })
+  let response
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+    })
+  } catch {
+    throw new Error('Could not reach the server. Please try again.')
+  }
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
     const err = new Error(data.error || 'Request failed')
@@ -68,6 +73,17 @@ export function createMapEvent({ title, description, latitude, longitude, eventD
       event_date: eventDate,
     }),
   })
+}
+
+export function updateMapEvent(id, { title, description, eventDate }) {
+  return request(`/api/map/events/${id}/`, {
+    method: 'PATCH',
+    body: JSON.stringify({ title, description, event_date: eventDate }),
+  })
+}
+
+export function deleteMapEvent(id) {
+  return request(`/api/map/events/${id}/`, { method: 'DELETE' })
 }
 
 export function joinMapEvent(id) {

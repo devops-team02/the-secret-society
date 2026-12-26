@@ -1,11 +1,18 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from 'leaflet'
 import { MapContainer, Marker, Popup, TileLayer, useMapEvents } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import logo from '../../assets/logo.svg'
 import UserMenu from '../HomePage/UserMenu'
 import EventForm from './EventForm'
-import { createMapEvent, getMapEvents, getMe, joinMapEvent } from '../../services/api'
+import {
+  createMapEvent,
+  deleteMapEvent,
+  getMapEvents,
+  getMe,
+  joinMapEvent,
+  updateMapEvent,
+} from '../../services/api'
 import '../HomePage/HomePage.css'
 import './MapPage.css'
 
@@ -39,10 +46,61 @@ function MapClickHandler({ onClick }) {
   return null
 }
 
-function EventPopup({ event, user, onJoin }) {
+function AuthorActions({ event, onEdit, onDelete }) {
+  const [confirming, setConfirming] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState('')
+
+  async function handleDelete() {
+    setDeleting(true)
+    setError('')
+    try {
+      await onDelete(event.id)
+    } catch (err) {
+      setError(err.message)
+      setDeleting(false)
+    }
+  }
+
+  function handleCancel() {
+    setConfirming(false)
+    setError('')
+  }
+
+  if (!confirming) {
+    return (
+      <div className="event-form-actions">
+        <button type="button" className="secondary" onClick={() => onEdit(event)}>
+          Edit
+        </button>
+        <button type="button" className="danger" onClick={() => setConfirming(true)}>
+          Delete
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <p>Delete this event? This cannot be undone.</p>
+      {error && <p role="alert">{error}</p>}
+      <div className="event-form-actions">
+        <button type="button" className="secondary" onClick={handleCancel} disabled={deleting}>
+          Cancel
+        </button>
+        <button type="button" className="danger" onClick={handleDelete} disabled={deleting}>
+          {deleting ? 'Deleting...' : 'Yes, delete'}
+        </button>
+      </div>
+    </>
+  )
+}
+
+function EventPopup({ event, user, onJoin, onEdit, onDelete }) {
   const [joining, setJoining] = useState(false)
   const [joined, setJoined] = useState(false)
   const [error, setError] = useState('')
+  const isAuthor = Boolean(user?.id) && user.id === event.created_by?.id
 
   async function handleJoin() {
     setJoining(true)
@@ -57,8 +115,10 @@ function EventPopup({ event, user, onJoin }) {
     }
   }
 
+  // Clicks must not reach the map: Leaflet would treat a click on a button
+  // that React has just removed as a click on the map and close the popup.
   return (
-    <div className="event-info">
+    <div className="event-info" onClick={(e) => e.stopPropagation()}>
       <h3>{event.title}</h3>
       {event.status === 'PENDING' && <span className="event-badge">Pending approval</span>}
       <p className="event-date">{formatDate(event.event_date)}</p>
@@ -72,7 +132,37 @@ function EventPopup({ event, user, onJoin }) {
       ) : (
         <a className="event-login" href="/login">Log in to join</a>
       )}
+      {isAuthor && <AuthorActions event={event} onEdit={onEdit} onDelete={onDelete} />}
     </div>
+  )
+}
+
+function EventMarker({ event, children }) {
+  const markerRef = useRef(null)
+
+  // react-leaflet does not update title and alt after the marker is created
+  useEffect(() => {
+    const marker = markerRef.current
+    marker.options.title = event.title
+    marker.options.alt = event.title
+    const element = marker.getElement()
+    if (element) {
+      element.title = event.title
+      element.alt = event.title
+    }
+  }, [event.title])
+
+  return (
+    <Marker
+      ref={markerRef}
+      position={[event.latitude, event.longitude]}
+      icon={pinIcon}
+      title={event.title}
+      alt={event.title}
+      riseOnHover={true}
+    >
+      {children}
+    </Marker>
   )
 }
 
@@ -82,6 +172,7 @@ export default function MapPage() {
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
   const [newPosition, setNewPosition] = useState(null)
+  const [editingEvent, setEditingEvent] = useState(null)
   const [message, setMessage] = useState('')
 
   const showEvents = useCallback((data) => {
@@ -111,6 +202,7 @@ export default function MapPage() {
   }
 
   function handleMapClick(latlng) {
+    if (editingEvent) return // keep unsaved changes
     setMessage('')
     setNewPosition(latlng)
   }
@@ -120,6 +212,26 @@ export default function MapPage() {
     setNewPosition(null)
     setMessage('Event added.')
     await loadEvents()
+  }
+
+  function handleEdit(event) {
+    setMessage('')
+    setNewPosition(null)
+    setEditingEvent(event)
+  }
+
+  async function handleUpdate(data) {
+    const updated = await updateMapEvent(editingEvent.id, data)
+    setEvents((current) => current.map((item) => (item.id === updated.id ? updated : item)))
+    setEditingEvent(null)
+    setMessage('Event updated.')
+  }
+
+  async function handleDelete(id) {
+    await deleteMapEvent(id)
+    setEvents((current) => current.filter((item) => item.id !== id))
+    setEditingEvent((current) => (current?.id === id ? null : current))
+    setMessage('Event deleted.')
   }
 
   async function handleJoin(id) {
@@ -153,18 +265,17 @@ export default function MapPage() {
           <MapClickHandler onClick={handleMapClick} />
 
           {events.map((event) => (
-            <Marker
-              key={event.id}
-              position={[event.latitude, event.longitude]}
-              icon={pinIcon}
-              title={event.title}
-              alt={event.title}
-              riseOnHover={true}
-            >
+            <EventMarker key={event.id} event={event}>
               <Popup className="event-popup" minWidth={220} maxWidth={300}>
-                <EventPopup event={event} user={user} onJoin={handleJoin} />
+                <EventPopup
+                  event={event}
+                  user={user}
+                  onJoin={handleJoin}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                />
               </Popup>
-            </Marker>
+            </EventMarker>
           ))}
 
           {newPosition && <Marker position={newPosition} icon={pinIcon} opacity={0.6} alt="New event" />}
@@ -177,7 +288,7 @@ export default function MapPage() {
             <button type="button" onClick={handleRetry}>Retry</button>
           </div>
         )}
-        {status === 'ok' && !newPosition && (
+        {status === 'ok' && !newPosition && !editingEvent && (
           <div className="map-status">{message || 'Click on the map to add an event.'}</div>
         )}
 
@@ -201,6 +312,18 @@ export default function MapPage() {
                 </button>
               </div>
             )}
+          </aside>
+        )}
+
+        {editingEvent && (
+          <aside className="map-panel" aria-label="Edit event">
+            <EventForm
+              key={editingEvent.id}
+              event={editingEvent}
+              position={{ lat: editingEvent.latitude, lng: editingEvent.longitude }}
+              onSubmit={handleUpdate}
+              onCancel={() => setEditingEvent(null)}
+            />
           </aside>
         )}
       </main>
