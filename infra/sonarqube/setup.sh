@@ -48,4 +48,3 @@ fi
 
 # create custom Quality Gate and attach it to the project
 ./scripts/create_quality_gate.sh "$sonar_url" "$login" "$new_password" "$QUALITY_GATE_NAME" "$PROJECT_KEY"
-

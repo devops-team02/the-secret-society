@@ -49,4 +49,3 @@ curl -s -f -X POST \
   -H 'Content-Type: application/x-www-form-urlencoded' \
   --data-urlencode "gateName=${gate_name}" \
   --data-urlencode "projectKey=${project_key}"
-

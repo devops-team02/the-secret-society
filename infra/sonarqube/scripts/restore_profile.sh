@@ -20,4 +20,3 @@ curl -s -f -X POST \
   --data-urlencode "language=${language}" \
   --data-urlencode "qualityProfile=${profile_name}" \
   --data-urlencode "project=${project_key}"
-
