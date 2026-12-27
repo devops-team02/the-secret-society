@@ -15,6 +15,22 @@ resource "aws_security_group" "nat" {
     cidr_blocks = [var.vpc_cidr]
   }
 
+  ingress {
+    description = "HTTP for Lets Encrypt ACME challenge"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    description = "HTTPS for GitHub webhooks"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
   egress {
     from_port   = 0
     to_port     = 0
@@ -36,16 +52,46 @@ resource "aws_instance" "nat" {
     http_tokens = "required"
   }
 
+  user_data_replace_on_change = true
   user_data = <<-EOF
     #!/bin/bash
     set -euo pipefail
     echo "net.ipv4.ip_forward = 1" > /etc/sysctl.d/90-nat.conf
     sysctl --system
-    dnf install -y iptables-services
+    dnf install -y iptables-services nginx certbot python3-certbot-nginx
     systemctl enable --now iptables
     iptables -F FORWARD
     iptables -t nat -A POSTROUTING -j MASQUERADE
     service iptables save
+
+    cat <<NGINX > /etc/nginx/conf.d/jenkins-webhook.conf
+    server {
+        listen 80;
+        server_name ${var.webhook_domain};
+
+        location /github-webhook/ {
+            proxy_pass http://${var.jenkins_private_ip}:8080/github-webhook/;
+            proxy_set_header Host \$host;
+            proxy_set_header X-Real-IP \$remote_addr;
+            proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto \$scheme;
+        }
+
+        location / {
+            return 404;
+        }
+    }
+    NGINX
+
+    nginx -t
+    systemctl enable --now nginx
+
+    certbot --nginx \
+      -d ${var.webhook_domain} \
+      --non-interactive \
+      --agree-tos \
+      --register-unsafely-without-email \
+      --redirect || true
   EOF
 
   lifecycle {
@@ -53,4 +99,11 @@ resource "aws_instance" "nat" {
   }
 
   tags = { Name = "${var.name_prefix}-nat" }
+}
+
+resource "aws_eip" "nat" {
+  domain   = "vpc"
+  instance = aws_instance.nat.id
+
+  tags = { Name = "${var.name_prefix}-nat-eip" }
 }
