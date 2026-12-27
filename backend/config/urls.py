@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.db import connection
 from django.http import JsonResponse
-from django.urls import path
+from django.urls import include, path
 
 from map_events.views import (
     get_list_participant_map_event,
@@ -38,6 +38,7 @@ def health_db(request):
 
 
 urlpatterns = [
+    path("", include("django_prometheus.urls")),
     path("admin/", admin.site.urls),
     path("health", health_check),
     path("api/health/", health_check, name="health-check"),
