@@ -45,3 +45,7 @@ fi
 if [ -f "./profiles/text.xml" ]; then
   ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/text.xml" text "TextProfile_Comprehensive" "$PROJECT_KEY"
 fi
+
+# create custom Quality Gate and attach it to the project
+./scripts/create_quality_gate.sh "$sonar_url" "$login" "$new_password" "$QUALITY_GATE_NAME" "$PROJECT_KEY"
+
