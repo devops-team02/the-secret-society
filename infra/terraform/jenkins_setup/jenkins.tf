@@ -7,6 +7,14 @@ resource "aws_security_group" "jenkins" {
   description = "Only SSM"
   vpc_id      = module.mgmt_network.vpc_id
 
+  ingress {
+    description     = "Jenkins webhook from NAT/Nginx only"
+    from_port       = 8080
+    to_port         = 8080
+    protocol        = "tcp"
+    security_groups = [module.mgmt_network.nat_security_group_id]
+  }
+
   egress {
     from_port   = 0
     to_port     = 0

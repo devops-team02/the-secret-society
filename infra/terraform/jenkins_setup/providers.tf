@@ -9,3 +9,7 @@ provider "aws" {
     }
   }
 }
+
+provider "github" {
+  owner = "devops-team02"
+}
