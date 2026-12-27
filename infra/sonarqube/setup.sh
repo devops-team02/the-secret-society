@@ -25,23 +25,23 @@ token=$(./scripts/create_token.sh "$sonar_url" "$login" "$new_password" "$TOKEN_
 
 # restore custom Quality Profiles and attach them to the project
 if [ -f "./profiles/docker.xml" ]; then
-  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/docker.xml" docker "SecretSociety Docker" "$PROJECT_KEY"
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/docker.xml" docker "DockerProfile_Extended" "$PROJECT_KEY"
 fi
 if [ -f "./profiles/terraform.xml" ]; then
-  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/terraform.xml" terraform "SecretSociety Terraform" "$PROJECT_KEY"
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/terraform.xml" terraform "TerraformProfile_Extended" "$PROJECT_KEY"
 fi
 if [ -f "./profiles/python.xml" ]; then
-  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/python.xml" py "SecretSociety Python" "$PROJECT_KEY"
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/python.xml" py "PythonProfile_Extended" "$PROJECT_KEY"
 fi
 if [ -f "./profiles/go.xml" ]; then
-  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/go.xml" go "SecretSociety Go" "$PROJECT_KEY"
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/go.xml" go "GoProfile_Extended" "$PROJECT_KEY"
 fi
 if [ -f "./profiles/js.xml" ]; then
-  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/js.xml" js "SecretSociety JS" "$PROJECT_KEY"
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/js.xml" js "JavaScriptProfile_Extended" "$PROJECT_KEY"
 fi
 if [ -f "./profiles/secrets.xml" ]; then
-  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/secrets.xml" secrets "SecretSociety Secrets" "$PROJECT_KEY"
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/secrets.xml" secrets "SecretsProfile_Comprehensible" "$PROJECT_KEY"
 fi
 if [ -f "./profiles/text.xml" ]; then
-  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/text.xml" text "SecretSociety Text" "$PROJECT_KEY"
+  ./scripts/restore_profile.sh "$sonar_url" "$login" "$new_password" "./profiles/text.xml" text "TextProfile_Comprehensive" "$PROJECT_KEY"
 fi
