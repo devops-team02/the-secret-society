@@ -61,6 +61,9 @@ resource "aws_instance" "nat" {
     dnf install -y iptables-services nginx certbot python3-certbot-nginx
     systemctl enable --now iptables
     iptables -F FORWARD
+    iptables -I INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
+    iptables -I INPUT -p tcp --dport 80 -j ACCEPT
+    iptables -I INPUT -p tcp --dport 443 -j ACCEPT
     iptables -t nat -A POSTROUTING -j MASQUERADE
     service iptables save
 
@@ -86,12 +89,19 @@ resource "aws_instance" "nat" {
     nginx -t
     systemctl enable --now nginx
 
-    certbot --nginx \
-      -d ${var.webhook_domain} \
-      --non-interactive \
-      --agree-tos \
-      --register-unsafely-without-email \
-      --redirect || true
+    for i in $(seq 1 12); do
+      if certbot --nginx \
+        -d ${var.webhook_domain} \
+        --non-interactive \
+        --agree-tos \
+        --register-unsafely-without-email \
+        --redirect; then
+        echo "Certbot succeeded on attempt $i"
+        break
+      fi
+      echo "Certbot attempt $i failed, retrying in 15s..."
+      sleep 15
+    done
   EOF
 
   lifecycle {
