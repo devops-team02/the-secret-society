@@ -1,0 +1,13 @@
+apiVersion: 1
+datasources:
+  - name: SonarQube
+    type: yesoreyeram-infinity-datasource
+    access: proxy
+    url: "${SONAR_URL}"
+    uid: sonarqube
+    jsonData:
+      auth_method: bearerToken
+      allowedHosts:
+        - "${SONAR_URL}"
+    secureJsonData:
+      bearerToken: "${SONAR_TOKEN}"
