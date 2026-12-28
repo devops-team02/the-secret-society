@@ -45,6 +45,8 @@ services:
     pull_policy: always
     build: ./backend
     env_file: .env
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost},backend1
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -56,11 +58,14 @@ services:
     pull_policy: always
     build: ./backend
     env_file: .env
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost},backend2
     depends_on:
       migrate:
         condition: service_completed_successfully
     volumes:
       - images:/media/images
+
 
   mailer:
     image: ${ECR_REGISTRY}/mailer-repository:${IMAGE_TAG}
