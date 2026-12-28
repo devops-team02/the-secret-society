@@ -12,6 +12,20 @@ curl -s -f -X POST \
   -H 'Content-Type: application/x-www-form-urlencoded' \
   --data-urlencode "name=${gate_name}"
 
+# Remove default conditions auto-added by SonarQube
+condition_ids=$(curl -s -f -G \
+  "${sonar_url}/api/qualitygates/show" \
+  -u "${login}:${password}" \
+  --data-urlencode "name=${gate_name}" | jq -r '.conditions[].id')
+
+for id in $condition_ids; do
+  curl -s -f -X POST \
+    "${sonar_url}/api/qualitygates/delete_condition" \
+    -u "${login}:${password}" \
+    -H 'Content-Type: application/x-www-form-urlencoded' \
+    --data-urlencode "id=${id}"
+done
+
 # Fail on any Blocker issue in Overall Code
 curl -s -f -X POST \
   "${sonar_url}/api/qualitygates/create_condition" \

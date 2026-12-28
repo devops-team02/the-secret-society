@@ -79,3 +79,32 @@ Configured Google Gemini (AI Studio) for automated pull request reviews in GitHu
 ## CI/CD (Jenkins)
 
 Docker image builds, Trivy vulnerability scans, and AWS ECR pushes are handled by a single parameterized Jenkins pipeline (`infra/jenkins/pipelines/build_push.Jenkinsfile`). See `infra/jenkins/README.md` for parameters and usage instructions.[cite: 11, 12, 13]
+
+---
+
+## Run with Images from AWS ECR
+
+`docker compose up` pulls the latest images of backend, frontend, mailer and loadbalancer from AWS ECR. No manual `docker login` or `docker pull` is needed.
+
+### How It Works
+- Jenkins pushes every image to ECR twice: with the commit SHA and with the `latest` tag
+- Each service in `docker-compose.yml` has `image:` from ECR and `pull_policy: always`, so `up` always checks ECR for a newer version
+- Login to ECR is done by the Amazon ECR credential helper using your AWS credentials
+- SHA tags are immutable, only `latest` can be overwritten (`IMMUTABLE_WITH_EXCLUSION` in `infra/terraform/account-setup/ecr.tf`)
+
+### One-Time Setup
+1. brew install docker-credential-helper-ecr
+2. Add to ~/.docker/config.json:
+   ```json
+   "credHelpers": {
+     "785036184269.dkr.ecr.eu-north-1.amazonaws.com": "ecr-login"
+   }
+   ```
+3. aws login --profile secret-society
+4. Add `export AWS_PROFILE=secret-society` to ~/.zshrc
+5. Copy ECR_REGISTRY and IMAGE_TAG from .env.example to .env
+
+### Run
+- Latest images: docker compose up -d
+- Specific version: IMAGE_TAG=<commit-sha> docker compose up -d
+- Build from local code: docker compose up -d --build
