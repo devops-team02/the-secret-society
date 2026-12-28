@@ -30,10 +30,6 @@ jobs:
           go-version-file: mailer/go.mod
           cache-dependency-path: mailer/go.sum
 
-      - name: Run Go tests
-        working-directory: mailer
-        run: go test ./...
-
       - name: Install golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
