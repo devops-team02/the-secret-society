@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getMe, updateDisplayName } from '../../services/api'
+import { getMe, updateDisplayName, updateProfile } from '../../services/api'
 import '../RegisterPage/RegisterPage.css'
 import './ProfilePage.css'
 
@@ -26,6 +26,8 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [togglingEmails, setTogglingEmails] = useState(false)
+  const [emailsError, setEmailsError] = useState('')
 
   useEffect(() => {
     getMe()
@@ -60,6 +62,19 @@ export default function ProfilePage() {
       setError(err.message)
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function toggleAnnouncements() {
+    setTogglingEmails(true)
+    setEmailsError('')
+    try {
+      const data = await updateProfile({ wants_announcements: !user.wants_announcements })
+      setUser(data)
+    } catch (err) {
+      setEmailsError(err.message)
+    } finally {
+      setTogglingEmails(false)
     }
   }
 
@@ -119,6 +134,24 @@ export default function ProfilePage() {
           <dd>
             <span className="profile-rank">{RANKS[user.rank] ?? user.rank}</span>
           </dd>
+        </div>
+        <div className="profile-row">
+          <dt>Event emails</dt>
+          <dd className="profile-name">
+            <span>{user.wants_announcements ? 'On' : 'Off'}</span>
+            <button
+              type="button"
+              role="switch"
+              className="profile-switch"
+              aria-checked={user.wants_announcements}
+              aria-label="Event emails"
+              disabled={togglingEmails}
+              onClick={toggleAnnouncements}
+            >
+              <span className="profile-switch-knob" />
+            </button>
+          </dd>
+          {emailsError && <p role="alert">{emailsError}</p>}
         </div>
       </dl>
 

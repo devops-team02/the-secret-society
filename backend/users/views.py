@@ -137,6 +137,7 @@ def user_data(user):
         "email": user.email,
         "display_name": user.display_name,
         "rank": user.rank,
+        "wants_announcements": user.wants_announcements,
     }
 
 
@@ -189,25 +190,39 @@ def update_profile(request):
     except json.JSONDecodeError:
         return JsonResponse({"error": "invalid json"}, status=400)
 
-    display_name = (data.get("display_name") or "").strip()
-    if not display_name:
-        return JsonResponse({"error": "Name can't be empty."}, status=400)
-    if len(display_name) > 50:
-        return JsonResponse(
-            {"error": "Name must be 50 characters or less."}, status=400
-        )
+    fields = []
 
-    taken = (
-        User.objects.filter(display_name__iexact=display_name)
-        .exclude(pk=request.user.pk)
-        .exists()
-    )
-    if taken:
-        return JsonResponse(
-            {"error": "This name is already taken.", "code": "name_taken"},
-            status=409,
-        )
+    if "display_name" in data:
+        display_name = str(data["display_name"] or "").strip()
+        if not display_name:
+            return JsonResponse({"error": "Name can't be empty."}, status=400)
+        if len(display_name) > 50:
+            return JsonResponse(
+                {"error": "Name must be 50 characters or less."}, status=400
+            )
 
-    request.user.display_name = display_name
-    request.user.save(update_fields=["display_name"])
+        taken = (
+            User.objects.filter(display_name__iexact=display_name)
+            .exclude(pk=request.user.pk)
+            .exists()
+        )
+        if taken:
+            return JsonResponse(
+                {"error": "This name is already taken.", "code": "name_taken"},
+                status=409,
+            )
+        request.user.display_name = display_name
+        fields.append("display_name")
+
+    if "wants_announcements" in data:
+        if not isinstance(data["wants_announcements"], bool):
+            return JsonResponse({"error": "must be a boolean"}, status=400)
+        else:
+            request.user.wants_announcements = data["wants_announcements"]
+            fields.append("wants_announcements")
+
+    if not fields:
+        return JsonResponse({"error": "Nothing to update."}, status=400)
+
+    request.user.save(update_fields=fields)
     return JsonResponse(user_data(request.user))

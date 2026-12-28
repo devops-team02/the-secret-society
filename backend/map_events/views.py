@@ -1,7 +1,4 @@
 import json
-import logging
-import os
-import urllib.request
 from decimal import Decimal, InvalidOperation
 
 from django.db.models import Count
@@ -11,37 +8,12 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from .models import MapEntry, MapEntryParticipant
-
-logger = logging.getLogger(__name__)
-
-
-def _notify_mailer(event_type: str, entry: MapEntry, user):
-    """Best-effort trigger for Go Mailer service."""
-    mailer_url = os.getenv("MAILER_URL", "").strip()
-    if not mailer_url:
-        return
-
-    payload = json.dumps(
-        {
-            "event_type": event_type,
-            "entry_id": str(entry.id),
-            "title": entry.title,
-            "user_email": user.email,
-            "display_name": user.display_name,
-        }
-    ).encode("utf-8")
-
-    req = urllib.request.Request(
-        f"{mailer_url.rstrip('/')}/api/notify",
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=3):
-            pass
-    except Exception as exc:
-        logger.warning("Mailer notification failed: %s", exc)
+from .notifications import (
+    announce_event_cancelled,
+    announce_event_changed,
+    announce_new_event,
+    participant_emails,
+)
 
 
 def _serialize_entry(
@@ -140,14 +112,13 @@ def map_events_list_create(request):
         created_by=request.user,
     )
 
-    _notify_mailer("event_created", entry, request.user)
+    announce_new_event(entry)
     return JsonResponse(
         _serialize_entry(entry, participant_count=0), status=201
     )
 
 
 def _parse_event_fields(body):
-    """Validate the event fields present in body. Raises ValueError."""
     if not isinstance(body, dict):
         raise ValueError("JSON object expected")
 
@@ -213,6 +184,8 @@ def map_event_detail(request, entry_id):
         )
 
     if request.method == "DELETE":
+        emails = participant_emails(entry)
+        announce_event_cancelled(entry, emails)
         entry.delete()
         return HttpResponse(status=204)
 
@@ -229,6 +202,8 @@ def map_event_detail(request, entry_id):
     for name, value in fields.items():
         setattr(entry, name, value)
     entry.save()
+    if fields:
+        announce_event_changed(entry)
     is_joined = _is_joined(entry, request.user)
     return JsonResponse(
         _serialize_entry(entry, is_joined=is_joined), status=200
@@ -253,7 +228,6 @@ def join_map_event(request, entry_id):
     if not created:
         return JsonResponse({"error": "Already joined"}, status=409)
 
-    _notify_mailer("event_joined", entry, request.user)
     return JsonResponse(_serialize_entry(entry, is_joined=True), status=201)
 
 
