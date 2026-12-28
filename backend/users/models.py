@@ -26,6 +26,7 @@ class User(AbstractUser):
     is_explorer = models.BooleanField(default=False)
     is_inquisitor = models.BooleanField(default=False)
     is_collection_public = models.BooleanField(default=True)
+    wants_announcements = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
 

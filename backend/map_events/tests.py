@@ -1,11 +1,13 @@
 import json
 import uuid
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from .models import MapEntry, MapEntryParticipant
+from .notifications import send_announcement
 
 User = get_user_model()
 
@@ -225,3 +227,77 @@ class MapEventsApiTests(TestCase):
         self.client.force_login(self.user)
         self.assertTrue(self.client.get(self._detail_url()).json()["is_joined"])
         self.assertTrue(self._patch({"title": "New"}).json()["is_joined"])
+
+
+class EventAnnouncementTests(TestCase):
+    def setUp(self):
+        self.creator = User.objects.create_user(
+            username="creator@example.com",
+            email="creator@example.com",
+            password="StrongPassword123!",
+            display_name="Creator",
+            is_email_verified=True,
+        )
+        self.subscriber = User.objects.create_user(
+            username="sub@example.com",
+            email="sub@example.com",
+            password="StrongPassword123!",
+            display_name="Subscriber",
+            is_email_verified=True,
+        )
+        self.opted_out = User.objects.create_user(
+            username="quiet@example.com",
+            email="quiet@example.com",
+            password="StrongPassword123!",
+            display_name="Quiet",
+            is_email_verified=True,
+            wants_announcements=False,
+        )
+        self.entry = MapEntry.objects.create(
+            title="Meetup",
+            latitude="50.450000",
+            longitude="30.520000",
+            created_by=self.creator,
+        )
+        for user in (self.subscriber, self.opted_out):
+            MapEntryParticipant.objects.create(entry=self.entry, user=user)
+        self.client.force_login(self.creator)
+
+    def sent_emails(self, mock_send):
+        return sorted(mock_send.call_args.args[0])
+
+    @patch("map_events.notifications.send_announcement")
+    def test_new_event_emails_subscribers(self, mock_send):
+        response = self.client.post(
+            reverse("map-events"),
+            data=json.dumps(
+                {"title": "New", "latitude": 50.4, "longitude": 30.5}
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(self.sent_emails(mock_send), ["sub@example.com"])
+
+    @patch("map_events.notifications.send_announcement")
+    def test_changed_event_emails_participants(self, mock_send):
+        response = self.client.patch(
+            f"/api/map/events/{self.entry.id}/",
+            data=json.dumps({"title": "Moved"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.sent_emails(mock_send), ["sub@example.com"])
+
+    @patch("map_events.notifications.send_announcement")
+    def test_cancelled_event_emails_participants(self, mock_send):
+        response = self.client.delete(f"/api/map/events/{self.entry.id}/")
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(self.sent_emails(mock_send), ["sub@example.com"])
+
+    @patch("map_events.notifications.threading.Thread")
+    def test_email_is_sent_in_background_after_commit(self, mock_thread):
+        with self.captureOnCommitCallbacks(execute=True):
+            send_announcement(["a@example.com"], "Hi", "Text")
+        mock_thread.assert_called_once()
+        self.assertTrue(mock_thread.call_args.kwargs["daemon"])
+        mock_thread.return_value.start.assert_called_once()

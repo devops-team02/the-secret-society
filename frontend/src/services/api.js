@@ -58,11 +58,15 @@ export function getMe() {
   return request('/api/auth/me/')
 }
 
-export function updateDisplayName(displayName) {
+export function updateProfile(fields) {
   return request('/api/auth/profile/', {
     method: 'PATCH',
-    body: JSON.stringify({ display_name: displayName }),
+    body: JSON.stringify(fields),
   })
+}
+
+export function updateDisplayName(displayName) {
+  return updateProfile({ display_name: displayName })
 }
 
 export function getMapEvents() {
