@@ -39,5 +39,49 @@ services:
       - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
       - /var/lib/docker:/var/lib/docker:ro
 
+# Creates the monitoring role in PostgreSQL and exits
+  postgres-exporter-init:
+    image: postgres:16-alpine
+    environment:
+      PGHOST: ${DB_HOST}
+      PGPORT: ${DB_PORT}
+      PGDATABASE: ${DB_NAME}
+      PGUSER: ${DB_USER}
+      PGPASSWORD: ${DB_PASSWORD}
+      EXPORTER_USER: ${POSTGRES_EXPORTER_USER}
+      EXPORTER_PASSWORD: ${POSTGRES_EXPORTER_PASSWORD}
+    volumes:
+      - ./postgres-exporter/init.sql:/init.sql:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        psql -v ON_ERROR_STOP=1
+        -v exporter_user="$$EXPORTER_USER"
+        -v exporter_password="$$EXPORTER_PASSWORD"
+        -f /init.sql
+    depends_on:
+      postgresql:
+        condition: service_healthy
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+    restart: unless-stopped
+    command:
+      - '--datasource.uri=${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=disable'
+    environment:
+      DATA_SOURCE_USER: ${POSTGRES_EXPORTER_USER}
+      DATA_SOURCE_PASS: ${POSTGRES_EXPORTER_PASSWORD}
+    depends_on:
+      postgres-exporter-init:
+        condition: service_completed_successfully
+
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.5.5
+    restart: unless-stopped
+    command:
+      - '--nginx.scrape-uri=http://loadbalancer:8081/stub_status'
+    depends_on:
+      - loadbalancer
+
 volumes:
   prometheus_data:
