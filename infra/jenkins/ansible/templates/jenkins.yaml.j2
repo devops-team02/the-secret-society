@@ -114,6 +114,8 @@ jobs:
                 credentialsId('jenkins-token')
                 repoOwner('devops-team02')
                 repository('the-secret-society')
+                repositoryUrl('{{ jenkins_repo_url }}')
+                configuredByUrl(true)
                 traits {
                   gitHubPullRequestDiscovery {
                     strategyId(1)
