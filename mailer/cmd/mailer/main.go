@@ -16,7 +16,27 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
+
+// label "type" is registration or announcement
+var emailsSent = promauto.NewCounterVec(prometheus.CounterOpts{
+	Name: "mailer_emails_sent_total",
+	Help: "Number of sent emails",
+}, []string{"type"})
+
+var emailsFailed = promauto.NewCounterVec(prometheus.CounterOpts{
+	Name: "mailer_emails_failed_total",
+	Help: "Number of emails that were not sent because of an error",
+}, []string{"type"})
+
+var sendDuration = promauto.NewHistogramVec(prometheus.HistogramOpts{
+	Name: "mailer_email_send_duration_seconds",
+	Help: "Time to send one email in seconds",
+}, []string{"type"})
 
 func buildMessage(user, to, subject, templatePath string, data any) ([]byte, error) {
 	if strings.ContainsAny(to, "\r\n") || strings.ContainsAny(subject, "\r\n") {
@@ -145,7 +165,7 @@ func announcement(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for _, email := range req.Emails {
-		if err := sendMail(email, req.Subject, "cmd/mailer/templates/announcement.html", req); err != nil {
+		if err := sendWithMetrics("announcement", email, req.Subject, "cmd/mailer/templates/announcement.html", req); err != nil {
 			slog.Error("send failed", "error", err)
 			http.Error(w, "could not send email", http.StatusInternalServerError)
 			return
@@ -174,7 +194,7 @@ func registration(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := sendMail(req.Email, "Confirm your registration", "cmd/mailer/templates/registration.html", req); err != nil {
+	if err := sendWithMetrics("registration", req.Email, "Confirm your registration", "cmd/mailer/templates/registration.html", req); err != nil {
 		slog.Error("send failed", "error", err)
 		http.Error(w, "could not send email", http.StatusInternalServerError)
 		return
@@ -184,12 +204,33 @@ func registration(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusAccepted)
 }
 
+func sendWithMetrics(emailType, to, subject, templatePath string, data any) error {
+	start := time.Now()
+	err := sendMail(to, subject, templatePath, data)
+	sendDuration.WithLabelValues(emailType).Observe(time.Since(start).Seconds())
+
+	if err != nil {
+		emailsFailed.WithLabelValues(emailType).Inc()
+		return err
+	}
+
+	emailsSent.WithLabelValues(emailType).Inc()
+	return nil
+}
+
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 
+	// show counters as 0 before the first email, otherwise they are missing in Prometheus
+	emailsSent.WithLabelValues("registration")
+	emailsSent.WithLabelValues("announcement")
+	emailsFailed.WithLabelValues("registration")
+	emailsFailed.WithLabelValues("announcement")
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", health)
+	mux.Handle("GET /metrics", promhttp.Handler())
 	mux.HandleFunc("POST /mail/registration", registration)
 	mux.HandleFunc("POST /mail/announcement", announcement)
 

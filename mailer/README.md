@@ -31,6 +31,17 @@ The service runs on port `8080`. Set `PORT` to change it.
 
 Both POST endpoints return `202` if the email was sent, `400` for a bad request, and `500` if sending failed.
 
+## Metrics
+
+Prometheus collects metrics from `/metrics`. The label `type` is `registration` or `announcement`.
+
+| Metric                               | Meaning                                 |
+|--------------------------------------|-----------------------------------------|
+| `mailer_emails_sent_total`           | number of sent emails                   |
+| `mailer_emails_failed_total`         | number of emails that were not sent     |
+| `mailer_email_send_duration_seconds` | time to send one email, in seconds      |
+
+
 ## Example
 
 ```
