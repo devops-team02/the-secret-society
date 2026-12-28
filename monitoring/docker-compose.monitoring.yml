@@ -12,6 +12,23 @@ services:
       - ../prometheus:/etc/prometheus:ro
       - prometheus_data:/prometheus
 
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:v0.34.1
+    restart: unless-stopped
+    environment:
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL}
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        printf '%s' "$$DISCORD_WEBHOOK_URL" > /tmp/discord_webhook_url
+        && exec alertmanager
+        --config.file=/etc/alertmanager/alertmanager.yml
+        --storage.path=/alertmanager
+    tmpfs:
+      - /tmp
+    volumes:
+      - ../alertmanager:/etc/alertmanager:ro
+
   node-exporter:
     image: quay.io/prometheus/node-exporter:v1.13.1
     restart: unless-stopped

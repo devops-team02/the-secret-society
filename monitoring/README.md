@@ -31,6 +31,15 @@ With no users the dashboard still shows about 0.17 requests per second. These ar
 Both exporters are shown on the "PostgreSQL and Nginx" dashboard in Grafana (`grafana/dashboards/postgres-nginx.json`).
 After changing `loadbalancer/nginx.conf` run `docker compose up -d --build loadbalancer`.
 
+# Alerts
+Prometheus checks the rules from `prometheus/alerts.yml`. Alertmanager sends a message to Discord when a problem starts and when it is fixed.
+
+- `ServiceDown`: a backend, mailer, PostgreSQL, Nginx or exporter is down for more than 1 minute
+- `BackendErrors`: more than 5% of backend responses are 5xx for 5 minutes
+- `EmailsNotSent`: the mailer could not send an email. It is fixed when there are no new errors for 5 minutes
+
+To get the messages, add `DISCORD_WEBHOOK_URL` to your `.env`.
+
 # How to run
 All containers will run after regular 'docker compose up -d', nothing else is needed.
 It is implemented through "include" command in docker-compose.yml file.
