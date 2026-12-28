@@ -106,6 +106,8 @@ pipeline {
                         def imageRepo = "${env.ECR_REGISTRY}/${svc}-repository"
                         echo "Pushing ${svc} image to ECR"
                         sh "docker push ${imageRepo}:${env.TAG}"
+                        sh "docker tag ${imageRepo}:${env.TAG} ${imageRepo}:latest"
+                        sh "docker push ${imageRepo}:latest"
                     }
                 }
             }
@@ -130,6 +132,7 @@ pipeline {
                     }
                     echo "Cleaning up ${svc} Docker images"
                     sh "docker rmi -f ${imageRepo}:${env.TAG} || true"
+                    sh "docker rmi -f ${imageRepo}:latest || true"
                 }
             }
             echo 'Cleaning workspace'
