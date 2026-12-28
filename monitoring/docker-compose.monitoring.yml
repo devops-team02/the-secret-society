@@ -39,7 +39,6 @@ services:
       - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
       - /var/lib/docker:/var/lib/docker:ro
 
-# Creates the monitoring role in PostgreSQL and exits
   postgres-exporter-init:
     image: postgres:16-alpine
     environment:
