@@ -3,6 +3,8 @@ include:
 
 services:
   loadbalancer:
+    image: ${ECR_REGISTRY}/loadbalancer-repository:${IMAGE_TAG}
+    pull_policy: always
     build: ./loadbalancer
     ports:
       - "80:80"
@@ -13,18 +15,24 @@ services:
       - images:/media/images:ro
 
   frontend1:
+    image: ${ECR_REGISTRY}/frontend-repository:${IMAGE_TAG}
+    pull_policy: always
     build: ./frontend
     depends_on:
       - backend1
       - backend2
 
   frontend2:
+    image: ${ECR_REGISTRY}/frontend-repository:${IMAGE_TAG}
+    pull_policy: always
     build: ./frontend
     depends_on:
       - backend1
       - backend2
 
   migrate:
+    image: ${ECR_REGISTRY}/backend-repository:${IMAGE_TAG}
+    pull_policy: always
     build: ./backend
     command: python manage.py migrate
     env_file: .env
@@ -33,6 +41,8 @@ services:
         condition: service_healthy
 
   backend1:
+    image: ${ECR_REGISTRY}/backend-repository:${IMAGE_TAG}
+    pull_policy: always
     build: ./backend
     env_file: .env
     environment:
@@ -44,6 +54,8 @@ services:
       - images:/media/images
 
   backend2:
+    image: ${ECR_REGISTRY}/backend-repository:${IMAGE_TAG}
+    pull_policy: always
     build: ./backend
     env_file: .env
     environment:
@@ -56,6 +68,8 @@ services:
 
 
   mailer:
+    image: ${ECR_REGISTRY}/mailer-repository:${IMAGE_TAG}
+    pull_policy: always
     build: ./mailer
     env_file:
       - path: .env
