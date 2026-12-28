@@ -18,6 +18,19 @@ Metrics are kept in the `prometheus_data` volume, so they survive restarts and `
 To add a target, add a job to `prometheus/prometheus.yml` in the repo root and run `docker compose restart prometheus`.
 Use the service name and the container port, for example `node-exporter:9100`.
 
+# PostgreSQL exporter
+It collects PostgreSQL metrics: status, connections and database size.
+It connects with its own role that has only `pg_monitor` rights. The `postgres-exporter-init` container creates this role on every `docker compose up` and then exits, so "Exited (0)" is normal for it.
+The login and password are `POSTGRES_EXPORTER_USER` and `POSTGRES_EXPORTER_PASSWORD` in `.env`.
+
+# Nginx exporter
+It collects metrics of the `loadbalancer`: status, connections and number of requests.
+It reads `http://loadbalancer:8081/stub_status`. Port 8081 is open only inside the Docker network.
+With no users the dashboard still shows about 0.17 requests per second. These are the healthcheck and the exporter itself.
+
+Both exporters are shown on the "PostgreSQL and Nginx" dashboard in Grafana (`grafana/dashboards/postgres-nginx.json`).
+After changing `loadbalancer/nginx.conf` run `docker compose up -d --build loadbalancer`.
+
 # How to run
 All containers will run after regular 'docker compose up -d', nothing else is needed.
 It is implemented through "include" command in docker-compose.yml file.
