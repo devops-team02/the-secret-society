@@ -35,6 +35,8 @@ services:
   backend1:
     build: ./backend
     env_file: .env
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost},backend1
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -44,11 +46,14 @@ services:
   backend2:
     build: ./backend
     env_file: .env
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost},backend2
     depends_on:
       migrate:
         condition: service_completed_successfully
     volumes:
       - images:/media/images
+
 
   mailer:
     build: ./mailer

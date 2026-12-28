@@ -1,0 +1,24 @@
+groups:
+  - name: society
+    rules:
+      - alert: ServiceDown
+        expr: up == 0 or pg_up == 0 or nginx_up == 0
+        for: 1m
+        annotations:
+          summary: '{{ $labels.job }} is down ({{ $labels.instance }})'
+          fixed: '{{ $labels.job }} is up ({{ $labels.instance }})'
+
+      - alert: BackendErrors
+        expr: >-
+          sum(rate(django_http_responses_total_by_status_total{status=~"5.."}[1m]))
+          / sum(rate(django_http_responses_total_by_status_total[1m])) > 0.05
+        for: 5m
+        annotations:
+          summary: more than 5% of backend responses are 5xx
+          fixed: less than 5% of backend responses are 5xx
+
+      - alert: EmailsNotSent
+        expr: increase(mailer_emails_failed_total[5m]) > 0
+        annotations:
+          summary: '{{ $labels.type }} emails are not sent'
+          fixed: no new errors with {{ $labels.type }} emails for 5 minutes
