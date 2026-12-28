@@ -35,7 +35,7 @@ export AWS_PROFILE=secret-society
 
 2. Start the NAT, Jenkins, and SonarQube instances (if they are stopped):
 ```bash
-aws ec2 start-instances --region eu-north-1 --instance-ids i-07f6abad962e0b01a i-0f14afe90de190272 i-0db66a377506c399a
+aws ec2 start-instances --region eu-north-1 --instance-ids i-07f6abad962e0b01a i-0f14afe90de190272 i-0fa4f84314e9ada9a
 ```
 
 3. Forward Jenkins port 8080 via SSM:
@@ -48,17 +48,17 @@ Open `http://localhost:8080` and log in as `admin` (you can get the password, by
 
 5. To view the detailed report in SonarQube UI, open a second terminal and forward port 9000 via SSM:
 ```bash
-aws ssm start-session --region eu-north-1 --target i-0db66a377506c399a --document-name AWS-StartPortForwardingSession --parameters "portNumber=9000,localPortNumber=9000"
+aws ssm start-session --region eu-north-1 --target i-0fa4f84314e9ada9a --document-name AWS-StartPortForwardingSession --parameters "portNumber=9000,localPortNumber=9000"
 ```
 Open `http://localhost:9000`, log in as `admin` (ask Denys for the current SonarQube UI password), and go to `Projects -> the-secret-society` to inspect the Quality Gate status, metrics, and issues.
 
 6. Stop the instances when finished:
 ```bash
-aws ec2 stop-instances --region eu-north-1 --instance-ids i-07f6abad962e0b01a i-0f14afe90de190272 i-0db66a377506c399a
+aws ec2 stop-instances --region eu-north-1 --instance-ids i-07f6abad962e0b01a i-0f14afe90de190272 i-0fa4f84314e9ada9a
 ```
 
 ## How to open SonarQube UI
-Use the `i-0db66a377506c399a` in case no one had rebuild the infrastructure. If the instance ID changed after a rebuild, just look it up on aws, or get the current ID and private IP from `infra/terraform/sonar_setup`:
+Use the `i-0fa4f84314e9ada9a` in case no one had rebuild the infrastructure. If the instance ID changed after a rebuild, just look it up on aws, or get the current ID and private IP from `infra/terraform/sonar_setup`:
 ```bash
 cd infra/terraform/sonar_setup
 terraform output
@@ -66,7 +66,7 @@ terraform output
 
 Forward port 9000 via SSM:
 ```bash
-aws ssm start-session --region eu-north-1 --target i-0db66a377506c399a --document-name AWS-StartPortForwardingSession --parameters "portNumber=9000,localPortNumber=9000"
+aws ssm start-session --region eu-north-1 --target i-0fa4f84314e9ada9a --document-name AWS-StartPortForwardingSession --parameters "portNumber=9000,localPortNumber=9000"
 ```
 
 Open `http://localhost:9000` and log in as `admin` (ask Denys for the current password).
