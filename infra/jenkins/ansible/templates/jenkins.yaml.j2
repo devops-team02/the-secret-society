@@ -7,7 +7,7 @@ jenkins:
     <p>
     <a href="https://github.com/devops-team02/the-secret-society">Repo</a>
     </p>
-    <p><b>build_push</b> builds, scans, and pushes service images to ECR.</p>
+    <p><b>backend</b> builds the backend image and pushes it to ECR.</p>
     <p><i>Configured by Ansible and JCasC. Changes made in the UI are lost when Jenkins is rebuilt.</i></p>
   numExecutors: 2
   securityRealm:
@@ -29,7 +29,7 @@ jenkins:
           - key: ECR_REGISTRY
             value: 785036184269.dkr.ecr.eu-north-1.amazonaws.com
           - key: SONAR_HOST_URL
-            value: "{{ sonarqube_url | default('http://10.0.2.20:9000') }}"
+            value: "{{ sonarqube_url }}"
 
 appearance:
   themeManager:
@@ -39,6 +39,17 @@ appearance:
 unclassified:
   location:
     url: "{{ jenkins_url | default('http://localhost:8080/') }}"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: "jenkins-token"
+              username: "jenkins-token"
+              password: "{{ jenkins_token }}"
+              description: "GitHub fine-grained PAT to read PRs and block merge option as result of SonarQube Quality Gates check"
 
 tool:
   sonarRunnerInstallation:
@@ -53,8 +64,11 @@ tool:
 jobs:
   - script: |
       def jobs = [
-        build_push: 'Builds, Trivy-scans, and pushes Docker images for one or all services to ECR.',
-        sonar:      'Static code analyzing for vulnerabilities, code smells, code duplications and so on.'
+        backend:      'Builds the backend image and pushes it to ECR.',
+        frontend:     'Builds the frontend image and pushes it to ECR.',
+        mailer:       'Builds the mailer image and pushes it to ECR.',
+        loadbalancer: 'Builds the loadbalancer image and pushes it to ECR.',
+        sonar:        'Static code analyzing for vulnerabilities, code smells, code duplications and so on.'
       ]
       jobs.each { jobName, jobText ->
         pipelineJob(jobName) {
@@ -88,3 +102,29 @@ jobs:
           }
         }
       }
+
+  - script: |
+      multibranchPipelineJob('sonar_check_pr') {
+        description('Reads pull request, launches sonar pipeline, and depending on the result of Quality Gate check allows or blocks merge option')
+        branchSources {
+          branchSource {
+            source {
+              github {
+                id('secret-society-sonar-pr')
+                credentialsId('jenkins-token')
+                repoOwner('devops-team02')
+                repository('the-secret-society')
+                traits {
+                  gitHubPullRequestDiscovery {
+                    strategyId(1)
+                  }
+                }
+              }
+            }
+          }
+        }
+        factory {
+          workflowBranchProjectFactory {
+            scriptPath('infra/jenkins/pipelines/sonar.Jenkinsfile')
+          }
+        }
