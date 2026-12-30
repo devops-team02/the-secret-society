@@ -75,3 +75,19 @@ Dashboards and the Prometheus data source are loaded from files, so they can't b
 - Dashboards: `grafana/dashboards/*.json`
 
 To change a dashboard: edit it in the UI → Save → Save JSON to file → replace the file in `grafana/dashboards/` → commit.
+
+## Alloy Grafana(log collection)
+
+Alloy finds running containers through the Docker socket and sends their logs to Loki.
+Config: `monitoring/config.alloy`.
+
+- Alloy UI: http://localhost:12345 (all components should be Healthy)
+- Labels on every log line: `service` (compose service name) and `container` (container name)
+- New containers are picked up automatically, so you don't need to restart Alloy
+
+**View logs:** Grafana → Explore → Loki →
+`{service="backend1"}`
+
+**Troubleshooting:**
+- Loki not in the Data sources list → `docker compose restart grafana`
+- A service has no logs → it hasn't written anything yet; send it some traffic or restart it

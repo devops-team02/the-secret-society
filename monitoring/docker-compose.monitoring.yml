@@ -12,6 +12,19 @@ services:
       - ../prometheus:/etc/prometheus:ro
       - prometheus_data:/prometheus
 
+  alloy:
+    image: grafana/alloy:v1.23.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:12345:12345"
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --server.http.listen-addr=0.0.0.0:12345
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
   alertmanager:
     image: quay.io/prometheus/alertmanager:v0.34.1
     restart: unless-stopped
