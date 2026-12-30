@@ -1,0 +1,5 @@
+# Local Docker Desktop connection to the Windows SSM tunnel.
+services:
+  grafana:
+    environment:
+      SONAR_URL: http://host.docker.internal:9000
