@@ -40,6 +40,18 @@ Prometheus checks the rules from `prometheus/alerts.yml`. Alertmanager sends a m
 
 To get the messages, add `DISCORD_WEBHOOK_URL` to your `.env`.
 
+# Loki
+It stores the logs of all services in one place. Grafana Alloy will send the logs to `http://loki:3100/loki/api/v1/push`.
+Logs are kept for 7 days in the `loki_data` volume, so they survive restarts and `docker compose down`.
+`docker compose down -v` deletes them.
+
+To see the logs, open Grafana (http://localhost:3000) → Explore → choose the Loki data source, and filter by label:
+- `{service="backend1"}`: one service from the compose files
+- `{container="the-secret-society-mailer-1"}`: one container
+
+The `service` and `container` labels are set by the sender (Alloy), Loki only stores them.
+Configuration is in `loki/loki.yml` in the repo root. After changing it run `docker compose restart loki`.
+
 # How to run
 All containers will run after regular 'docker compose up -d', nothing else is needed.
 It is implemented through "include" command in docker-compose.yml file.
