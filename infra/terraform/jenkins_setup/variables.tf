@@ -28,7 +28,7 @@ variable "app_subnet_cidr" {
 
 variable "jenkins_instance_type" {
   type    = string
-  default = "c7i-flex.large"
+  default = "t3.medium"
 }
 
 variable "jenkins_private_ip" {
