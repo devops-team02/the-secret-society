@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('users', '0002_user_wants_announcements'),
+        ("users", "0002_user_wants_announcements"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='user',
-            name='avatar_key',
-            field=models.CharField(blank=True, default='', max_length=255),
+            model_name="user",
+            name="avatar_key",
+            field=models.CharField(blank=True, default="", max_length=255),
         ),
     ]
