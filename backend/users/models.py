@@ -10,6 +10,7 @@ class User(AbstractUser):
     is_email_verified = models.BooleanField(default=False)
     password_hash = models.CharField(max_length=128)
     display_name = models.CharField(max_length=50)
+    avatar_key = models.CharField(max_length=255, blank=True, default="")
 
     class Rank(models.TextChoices):
         BRONZE = "BRONZE", "Bronze"
