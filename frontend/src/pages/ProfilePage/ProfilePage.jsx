@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getMe, updateDisplayName, updateProfile } from '../../services/api'
+import { deleteAvatar, getMe, updateDisplayName, updateProfile, uploadAvatar } from '../../services/api'
 import '../RegisterPage/RegisterPage.css'
 import './ProfilePage.css'
 
@@ -28,6 +28,8 @@ export default function ProfilePage() {
   const [saved, setSaved] = useState(false)
   const [togglingEmails, setTogglingEmails] = useState(false)
   const [emailsError, setEmailsError] = useState('')
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [avatarError, setAvatarError] = useState('')
 
   useEffect(() => {
     getMe()
@@ -78,6 +80,35 @@ export default function ProfilePage() {
     }
   }
 
+  async function handleAvatarChange(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploadingAvatar(true)
+    setAvatarError('')
+    try {
+      const data = await uploadAvatar(file)
+      setUser(data)
+    } catch (err) {
+      setAvatarError(err.message)
+    } finally {
+      setUploadingAvatar(false)
+      e.target.value = ''
+    }
+  }
+
+  async function handleAvatarRemove() {
+    setUploadingAvatar(true)
+    setAvatarError('')
+    try {
+      const data = await deleteAvatar()
+      setUser(data)
+    } catch (err) {
+      setAvatarError(err.message)
+    } finally {
+      setUploadingAvatar(false)
+    }
+  }
+
   if (!user) return null
 
   return (
@@ -85,6 +116,53 @@ export default function ProfilePage() {
       <h1>Your profile</h1>
 
       <dl className="profile-info">
+        <div className="profile-row">
+          <dt>Avatar</dt>
+          <dd className="profile-name">
+            {user.avatar_url ? (
+              <img
+                src={user.avatar_url}
+                alt={user.display_name}
+                width="48"
+                height="48"
+                style={{ borderRadius: '50%', objectFit: 'cover' }}
+              />
+            ) : (
+              <span
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: '50%',
+                  background: 'var(--avatar)',
+                  display: 'inline-block',
+                }}
+              />
+            )}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <label className="profile-edit" style={{ cursor: 'pointer' }}>
+                {uploadingAvatar ? 'Saving...' : 'Change avatar'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleAvatarChange}
+                  hidden
+                  disabled={uploadingAvatar}
+                />
+              </label>
+              {user.avatar_url && (
+                <button
+                  type="button"
+                  className="profile-edit"
+                  onClick={handleAvatarRemove}
+                  disabled={uploadingAvatar}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          </dd>
+          {avatarError && <p role="alert">{avatarError}</p>}
+        </div>
         <div className="profile-row">
           <dt>Name</dt>
           {editing ? (

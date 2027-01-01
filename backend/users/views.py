@@ -5,6 +5,9 @@ import urllib.error
 import urllib.request
 from datetime import timedelta
 
+import boto3
+from botocore.exceptions import ClientError
+from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -24,10 +27,32 @@ from .models import EmailVerification
 User = get_user_model()
 
 TOKEN_LIFETIME = timedelta(hours=24)
+MAX_AVATAR_SIZE = 5 * 1024 * 1024  # 5 MB
+ALLOWED_AVATAR_TYPES = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/webp": "webp",
+}
 
 
 class MailerError(Exception):
     pass
+
+
+def get_s3_client():
+    kwargs = {"region_name": settings.S3_REGION}
+    if settings.S3_ENDPOINT_URL:
+        kwargs["endpoint_url"] = settings.S3_ENDPOINT_URL
+    if settings.S3_ACCESS_KEY and settings.S3_SECRET_KEY:
+        kwargs["aws_access_key_id"] = settings.S3_ACCESS_KEY
+        kwargs["aws_secret_access_key"] = settings.S3_SECRET_KEY
+    return boto3.client("s3", **kwargs)
+
+
+def avatar_url(user):
+    if not user.avatar_key:
+        return None
+    return f"{settings.S3_PUBLIC_URL}/{user.avatar_key}"
 
 
 def send_registration_email(email, name, link):
@@ -138,6 +163,7 @@ def user_data(user):
         "display_name": user.display_name,
         "rank": user.rank,
         "wants_announcements": user.wants_announcements,
+        "avatar_url": avatar_url(user),
     }
 
 
@@ -225,4 +251,67 @@ def update_profile(request):
         return JsonResponse({"error": "Nothing to update."}, status=400)
 
     request.user.save(update_fields=fields)
+    return JsonResponse(user_data(request.user))
+
+
+@csrf_exempt
+@require_http_methods(["POST", "DELETE"])
+def upload_avatar(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "not logged in"}, status=401)
+
+    s3 = get_s3_client()
+    bucket = settings.S3_BUCKET
+
+    if request.method == "DELETE":
+        old_key = request.user.avatar_key
+        if old_key:
+            try:
+                s3.delete_object(Bucket=bucket, Key=old_key)
+            except ClientError:
+                pass
+            request.user.avatar_key = ""
+            request.user.save(update_fields=["avatar_key"])
+        return JsonResponse(user_data(request.user))
+
+    avatar = request.FILES.get("avatar")
+    if not avatar:
+        return JsonResponse({"error": "No file uploaded."}, status=400)
+
+    ext = ALLOWED_AVATAR_TYPES.get(avatar.content_type)
+    if not ext:
+        return JsonResponse(
+            {"error": "Only PNG, JPEG, and WEBP images are allowed."},
+            status=400,
+        )
+
+    if avatar.size > MAX_AVATAR_SIZE:
+        return JsonResponse(
+            {"error": "Image size must be 5 MB or less."},
+            status=400,
+        )
+
+    try:
+        s3.head_bucket(Bucket=bucket)
+    except ClientError:
+        s3.create_bucket(Bucket=bucket)
+
+    old_key = request.user.avatar_key
+    new_key = f"{request.user.id}_{secrets.token_hex(4)}.{ext}"
+
+    s3.upload_fileobj(
+        avatar.file,
+        bucket,
+        new_key,
+        ExtraArgs={"ContentType": avatar.content_type},
+    )
+
+    if old_key and old_key != new_key:
+        try:
+            s3.delete_object(Bucket=bucket, Key=old_key)
+        except ClientError:
+            pass
+
+    request.user.avatar_key = new_key
+    request.user.save(update_fields=["avatar_key"])
     return JsonResponse(user_data(request.user))

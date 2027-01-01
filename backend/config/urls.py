@@ -16,6 +16,7 @@ from users.views import (
     me,
     register,
     update_profile,
+    upload_avatar,
     verify_email,
 )
 
@@ -45,6 +46,7 @@ urlpatterns = [
     path("api/health-db/", health_db, name="health-db"),
     path("api/auth/register/", register, name="register"),
     path("api/auth/profile/", update_profile, name="update-profile"),
+    path("api/auth/avatar/", upload_avatar, name="upload-avatar"),
     path("api/auth/verify/", verify_email, name="verify-email"),
     path("api/auth/login/", login_view, name="login"),
     path("api/auth/logout/", logout_view, name="logout"),
