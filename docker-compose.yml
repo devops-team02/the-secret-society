@@ -11,6 +11,7 @@ services:
     depends_on:
       - frontend1
       - frontend2
+      - seaweedfs
     volumes:
       - images:/media/images:ro
 
@@ -50,6 +51,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      seaweedfs:
+        condition: service_healthy
     volumes:
       - images:/media/images
 
@@ -63,9 +66,24 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      seaweedfs:
+        condition: service_healthy
     volumes:
       - images:/media/images
 
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    command: "server -s3 -s3.port=8333 -dir=/data"
+    volumes:
+      - seaweedfs_data:/data
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-localkey}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-localsecret}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9333/cluster/status"]
+      interval: 5s
+      retries: 10
+      start_period: 10s
 
   mailer:
     image: ${ECR_REGISTRY}/mailer-repository:${IMAGE_TAG}
@@ -112,4 +130,5 @@ services:
 volumes:
   db_data:
   images:
+  seaweedfs_data:
   grafana_data:
