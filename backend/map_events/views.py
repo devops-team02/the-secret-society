@@ -7,7 +7,7 @@ from django.utils.dateparse import parse_datetime
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from .models import MapEntry, MapEntryParticipant
+from .models import EventAnnouncement, MapEntry, MapEntryParticipant
 from .notifications import (
     announce_event_cancelled,
     announce_event_changed,
@@ -16,10 +16,27 @@ from .notifications import (
 )
 
 
+def _serialize_announcement(announcement):
+    if announcement is None:
+        return None
+    return {
+        "status": announcement.status,
+        "error": announcement.error,
+        "created_at": announcement.created_at.isoformat(),
+    }
+
+
+def _latest_announcement(entry, user):
+    if not user.is_authenticated or entry.created_by_id != user.id:
+        return None
+    return entry.announcements.first()
+
+
 def _serialize_entry(
     entry: MapEntry,
     participant_count: int | None = None,
     is_joined: bool = False,
+    announcement=None,
 ):
     count = (
         participant_count
@@ -42,6 +59,7 @@ def _serialize_entry(
         "participant_count": count,
         "is_joined": is_joined,
         "created_at": entry.created_at.isoformat(),
+        "announcement": _serialize_announcement(announcement),
     }
 
 
@@ -56,18 +74,24 @@ def map_events_list_create(request):
         )
 
         joined_ids = set()
+        latest = {}
         if request.user.is_authenticated:
             joined_ids = set(
                 MapEntryParticipant.objects.filter(
                     user=request.user
                 ).values_list("entry_id", flat=True)
             )
+            for announcement in EventAnnouncement.objects.filter(
+                entry__created_by=request.user
+            ):
+                latest.setdefault(announcement.entry_id, announcement)
 
         data = [
             _serialize_entry(
                 entry,
                 participant_count=entry.participant_count,
                 is_joined=entry.id in joined_ids,
+                announcement=latest.get(entry.id),
             )
             for entry in entries
         ]
@@ -112,9 +136,10 @@ def map_events_list_create(request):
         created_by=request.user,
     )
 
-    announce_new_event(entry)
+    announcement = announce_new_event(entry)
     return JsonResponse(
-        _serialize_entry(entry, participant_count=0), status=201
+        _serialize_entry(entry, participant_count=0, announcement=announcement),
+        status=201,
     )
 
 
@@ -173,7 +198,12 @@ def map_event_detail(request, entry_id):
     if request.method == "GET":
         is_joined = _is_joined(entry, request.user)
         return JsonResponse(
-            _serialize_entry(entry, is_joined=is_joined), status=200
+            _serialize_entry(
+                entry,
+                is_joined=is_joined,
+                announcement=_latest_announcement(entry, request.user),
+            ),
+            status=200,
         )
 
     if not request.user.is_authenticated:
@@ -203,10 +233,13 @@ def map_event_detail(request, entry_id):
         setattr(entry, name, value)
     entry.save()
     if fields:
-        announce_event_changed(entry)
+        announcement = announce_event_changed(entry)
+    else:
+        announcement = _latest_announcement(entry, request.user)
     is_joined = _is_joined(entry, request.user)
     return JsonResponse(
-        _serialize_entry(entry, is_joined=is_joined), status=200
+        _serialize_entry(entry, is_joined=is_joined, announcement=announcement),
+        status=200,
     )
 
 
