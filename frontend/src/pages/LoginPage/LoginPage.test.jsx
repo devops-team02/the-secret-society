@@ -2,9 +2,13 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import LoginPage from './LoginPage'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  document.cookie = 'csrftoken=; Max-Age=0; path=/'
+  vi.unstubAllGlobals()
+})
 
 test('shows the login error and lets the user try again', async () => {
+  document.cookie = 'csrftoken=test-token; path=/'
   const fetch = vi.fn().mockResolvedValue(Response.json({ error: 'Wrong password' }, { status: 401 }))
   vi.stubGlobal('fetch', fetch)
   render(<LoginPage />)

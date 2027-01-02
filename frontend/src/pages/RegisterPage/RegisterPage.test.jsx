@@ -2,9 +2,13 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import RegisterPage from './RegisterPage'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  document.cookie = 'csrftoken=; Max-Age=0; path=/'
+  vi.unstubAllGlobals()
+})
 
 function submitRegistration(response) {
+  document.cookie = 'csrftoken=test-token; path=/'
   const fetch = vi.fn().mockResolvedValue(response)
   vi.stubGlobal('fetch', fetch)
   render(<RegisterPage />)

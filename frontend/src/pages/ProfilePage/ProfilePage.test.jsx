@@ -5,12 +5,16 @@ import ProfilePage from './ProfilePage'
 const user = { display_name: 'Ann', email: 'ann@test.com', rank: 'GOLD', wants_announcements: true }
 
 beforeEach(async () => {
+  document.cookie = 'csrftoken=test-token; path=/'
   vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json(user)))
   render(<ProfilePage />)
   await screen.findByText(user.email)
 })
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  document.cookie = 'csrftoken=; Max-Age=0; path=/'
+  vi.unstubAllGlobals()
+})
 
 test('saves a changed name', async () => {
   fetch.mockResolvedValueOnce(Response.json({ ...user, display_name: 'Anna' }))
