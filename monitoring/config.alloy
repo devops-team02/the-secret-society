@@ -21,7 +21,55 @@ loki.source.docker "default" {
   host          = "unix:///var/run/docker.sock"
   targets       = discovery.docker.linux.targets
   relabel_rules = discovery.relabel.logs_integration_docker.rules
-  forward_to    = [loki.write.local.receiver]
+  forward_to    = [loki.process.services.receiver]
+}
+
+loki.process "services" {
+  forward_to = [loki.write.local.receiver]
+
+  stage.match {
+    selector = `{service="mailer"}`
+
+    stage.json {
+      expressions = {
+        level = "level",
+        message = "msg",
+      }
+    }
+
+    stage.labels {
+      values = {
+        level = "",
+      }
+    }
+    stage.structured_metadata {
+      values = {
+        message = "message",
+      }
+    }
+  }
+
+  stage.match {
+    selector = `{service="loadbalancer"}`
+
+    stage.regex {
+      expression = `^(?P<client_ip>\S+) - \S+ \[[^\]]+\] "(?P<method>[A-Z]+) (?P<path>[^? ]+)(?:\?[^ ]*)? HTTP/[0-9.]+" (?P<status>[0-9]{3}) `
+    }
+
+    stage.labels {
+      values = {
+        method = "",
+        status = "",
+      }
+    }
+
+    stage.structured_metadata {
+      values = {
+        path = "",
+        client_ip = "",
+      }
+    }
+  }
 }
 
 loki.write "local" {
