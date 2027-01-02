@@ -8,5 +8,5 @@ resource "github_repository_webhook" "jenkins" {
   }
 
   active = true
-  events = ["pull_request"]
+  events = ["pull_request", "push"]
 }
