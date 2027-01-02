@@ -1,5 +1,20 @@
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
+const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS']
+
+function getCookie(name) {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))
+  return match ? decodeURIComponent(match[1]) : null
+}
+
+async function csrfHeaders(method = 'GET') {
+  if (SAFE_METHODS.includes(method.toUpperCase())) return {}
+  if (!getCookie('csrftoken')) {
+    await fetch(`${API_URL}/api/auth/csrf/`, { credentials: 'include' })
+  }
+  return { 'X-CSRFToken': getCookie('csrftoken') ?? '' }
+}
+
 export async function checkBackendHealth() {
   const response = await fetch(`${API_URL}/api/health/`)
   if (!response.ok) {
@@ -11,7 +26,8 @@ export async function checkBackendHealth() {
 export async function registerUser({ email, password, displayName }) {
   const response = await fetch(`${API_URL}/api/auth/register/`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', ...(await csrfHeaders('POST')) },
     body: JSON.stringify({ email, password, display_name: displayName }),
   })
   const data = await response.json().catch(() => ({}))
@@ -27,9 +43,11 @@ export async function registerUser({ email, password, displayName }) {
 async function request(path, options = {}) {
   let response
   try {
+    const csrf = await csrfHeaders(options.method)
     response = await fetch(`${API_URL}${path}`, {
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       ...options,
+      headers: { 'Content-Type': 'application/json', ...csrf, ...options.headers },
     })
   } catch {
     throw new Error('Could not reach the server. Please try again.')
@@ -77,6 +95,8 @@ export async function uploadAvatar(file) {
   try {
     response = await fetch(`${API_URL}/api/auth/avatar/`, {
       method: 'POST',
+      credentials: 'include',
+      headers: await csrfHeaders('POST'),
       body: formData,
     })
   } catch {

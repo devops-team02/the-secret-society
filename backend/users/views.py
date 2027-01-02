@@ -15,7 +15,7 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.utils import timezone
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import (
     require_GET,
     require_http_methods,
@@ -72,7 +72,6 @@ def send_registration_email(email, name, link):
         raise MailerError(str(e)) from e
 
 
-@csrf_exempt
 @require_POST
 def register(request):
     try:
@@ -167,7 +166,6 @@ def user_data(user):
     }
 
 
-@csrf_exempt
 @require_POST
 def login_view(request):
     try:
@@ -191,11 +189,16 @@ def login_view(request):
     return JsonResponse(user_data(user))
 
 
-@csrf_exempt
 @require_POST
 def logout_view(request):
     logout(request)
     return JsonResponse({"status": "logged out"})
+
+
+@ensure_csrf_cookie
+@require_GET
+def csrf(request):
+    return JsonResponse({"status": "ok"})
 
 
 @require_GET
@@ -205,7 +208,6 @@ def me(request):
     return JsonResponse(user_data(request.user))
 
 
-@csrf_exempt
 @require_http_methods(["PATCH"])
 def update_profile(request):
     if not request.user.is_authenticated:
@@ -254,7 +256,6 @@ def update_profile(request):
     return JsonResponse(user_data(request.user))
 
 
-@csrf_exempt
 @require_http_methods(["POST", "DELETE"])
 def upload_avatar(request):
     if not request.user.is_authenticated:

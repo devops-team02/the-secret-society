@@ -21,7 +21,7 @@ Initialized the core Django backend inside the backend/ folder based on the proj
 ### Run Locally
 1. cd backend
 2. Create and activate a virtual environment
-3. Copy .env.example to .env and fill in the required values (including SECRET_KEY and CORS_ALLOWED_ORIGINS=http://localhost:5173)
+3. Copy .env.example to .env and fill in the required values (including SECRET_KEY, CORS_ALLOWED_ORIGINS and CSRF_TRUSTED_ORIGINS)
 4. python manage.py migrate
 5. python manage.py runserver
 
