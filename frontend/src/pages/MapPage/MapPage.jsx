@@ -133,7 +133,6 @@ function EventPopup({ event, user, onChange, onEdit, onDelete }) {
     } catch (err) {
       setError(err.message)
     }
-    // reload even after an error, maybe the user already joined in another tab
     await onChange()
     if (showList) {
       await loadParticipants()
@@ -156,8 +155,6 @@ function EventPopup({ event, user, onChange, onEdit, onDelete }) {
     setLoading(false)
   }
 
-  // Clicks must not reach the map: Leaflet would treat a click on a button
-  // that React has just removed as a click on the map and close the popup.
   return (
     <div className="event-info" onClick={(e) => e.stopPropagation()}>
       <h3>{event.title}</h3>
@@ -167,7 +164,6 @@ function EventPopup({ event, user, onChange, onEdit, onDelete }) {
 
       {event.participant_count === 0 && <p className="event-participants">No participants yet</p>}
 
-      {/* guests see only the number, the API returns names only to logged-in users */}
       {event.participant_count > 0 && !user && (
         <p className="event-participants">Participants: {event.participant_count}</p>
       )}
@@ -186,6 +182,15 @@ function EventPopup({ event, user, onChange, onEdit, onDelete }) {
 
       {error && <p role="alert">{error}</p>}
 
+      {isAuthor && event.announcement?.status === 'pending' && (
+        <p className="event-email-status">Sending announcement emails...</p>
+      )}
+      {isAuthor && event.announcement?.status === 'failed' && (
+        <p className="event-email-error" role="alert">
+          Announcement emails were not sent, so nobody was notified.
+        </p>
+      )}
+
       {!user && <a className="event-login" href="/login">Log in to join</a>}
       {user && !event.is_joined && (
         <button type="button" onClick={handleJoin} disabled={loading}>Join Event</button>
@@ -203,7 +208,6 @@ function EventPopup({ event, user, onChange, onEdit, onDelete }) {
 function EventMarker({ event, children }) {
   const markerRef = useRef(null)
 
-  // react-leaflet does not update title and alt after the marker is created
   useEffect(() => {
     const marker = markerRef.current
     marker.options.title = event.title
@@ -257,6 +261,17 @@ export default function MapPage() {
     getMe().then(setUser).catch(() => setUser(null))
     getMapEvents().then(showEvents).catch(showError)
   }, [showEvents, showError])
+
+  useEffect(() => {
+    const hasPendingEmails = events.some(
+      (item) =>
+        item.announcement?.status === 'pending' &&
+        Date.now() - new Date(item.announcement.created_at) < 2 * 60 * 1000
+    )
+    if (!hasPendingEmails) return undefined
+    const timer = setTimeout(loadEvents, 5000)
+    return () => clearTimeout(timer)
+  }, [events, loadEvents])
 
   function handleRetry() {
     setStatus('loading')

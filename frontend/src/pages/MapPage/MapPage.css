@@ -284,3 +284,13 @@
     max-height: 70%;
   }
 }
+
+.event-email-status {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.event-email-error {
+  color: var(--error);
+  font-size: 0.85rem;
+}
