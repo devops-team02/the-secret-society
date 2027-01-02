@@ -218,10 +218,7 @@ func sendWithMetrics(emailType, to, subject, templatePath string, data any) erro
 	return nil
 }
 
-func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	slog.SetDefault(logger)
-
+func newServer() *http.Server {
 	// show counters as 0 before the first email, otherwise they are missing in Prometheus
 	emailsSent.WithLabelValues("registration")
 	emailsSent.WithLabelValues("announcement")
@@ -239,16 +236,21 @@ func main() {
 		port = "8080"
 	}
 
-	server := &http.Server{
+	return &http.Server{
 		Addr:              ":" + port,
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,
 	}
+}
 
+func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
+	server := newServer()
 	go func() {
-		logger.Info("mailer started", "port", port)
+		logger.Info("mailer started", "port", strings.TrimPrefix(server.Addr, ":"))
 
 		err := server.ListenAndServe()
 		if err != nil && err != http.ErrServerClosed {

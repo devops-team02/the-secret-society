@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import MapPage from './MapPage'
-import { deleteMapEvent, getMapEvents, getMe, updateMapEvent } from '../../services/api'
+import {
+  deleteMapEvent, getEventParticipants, getMapEvents, getMe,
+  joinMapEvent, leaveMapEvent, updateMapEvent,
+} from '../../services/api'
 
 vi.mock('../../services/api')
 
@@ -34,6 +37,40 @@ async function openEvent(user) {
 
 const button = (name) => screen.getByRole('button', { name })
 const queryButton = (name) => screen.queryByRole('button', { name })
+
+test('a user can show and hide the participant list', async () => {
+  getEventParticipants.mockResolvedValue({ participants: [author, otherUser] })
+  await openEvent(otherUser)
+  fireEvent.click(button(/Participants: 2/))
+  expect(await screen.findByText(author.display_name)).toBeInTheDocument()
+  expect(getEventParticipants).toHaveBeenCalledWith(event.id)
+  fireEvent.click(button(/Participants: 2/))
+  expect(screen.queryByText(author.display_name)).not.toBeInTheDocument()
+})
+
+test('joining and leaving refreshes the participant count', async () => {
+  await openEvent(otherUser)
+  getMapEvents.mockResolvedValueOnce({
+    events: [{ ...event, is_joined: true, participant_count: 3 }],
+  })
+  fireEvent.click(button('Join Event'))
+  expect(await screen.findByText(/Participants: 3/)).toBeInTheDocument()
+  expect(joinMapEvent).toHaveBeenCalledWith(event.id)
+
+  fireEvent.click(button('Leave Event'))
+  expect(await screen.findByText(/Participants: 2/)).toBeInTheDocument()
+  expect(leaveMapEvent).toHaveBeenCalledWith(event.id)
+  expect(button('Join Event')).toBeEnabled()
+})
+
+test('retry loads events after a failed request', async () => {
+  getMe.mockResolvedValue(otherUser)
+  getMapEvents.mockRejectedValueOnce(new Error('Offline'))
+  render(<MapPage />)
+  fireEvent.click(await screen.findByText('Retry'))
+  expect(await screen.findByTitle(event.title)).toBeInTheDocument()
+  expect(queryButton('Retry')).not.toBeInTheDocument()
+})
 
 test('clicking an event shows its details', async () => {
   await openEvent(null)
