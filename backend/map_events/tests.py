@@ -1,13 +1,14 @@
 import json
 import uuid
 from unittest.mock import patch
+from urllib.error import URLError
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import MapEntry, MapEntryParticipant
-from .notifications import send_announcement
+from .models import EventAnnouncement, MapEntry, MapEntryParticipant
+from .notifications import _post_to_mailer, send_announcement
 
 User = get_user_model()
 
@@ -79,23 +80,19 @@ class MapEventsApiTests(TestCase):
             "map-event-leave", kwargs={"entry_id": self.entry.id}
         )
 
-        # Join
         join_res = self.client.post(join_url)
         self.assertEqual(join_res.status_code, 201)
         self.assertEqual(join_res.json()["participant_count"], 1)
         self.assertEqual(MapEntryParticipant.objects.count(), 1)
 
-        # Duplicate join -> 409
         dup_res = self.client.post(join_url)
         self.assertEqual(dup_res.status_code, 409)
 
-        # Leave
         leave_res = self.client.delete(leave_url)
         self.assertEqual(leave_res.status_code, 200)
         self.assertEqual(leave_res.json()["participant_count"], 0)
         self.assertEqual(MapEntryParticipant.objects.count(), 0)
 
-        # Leave again -> 404
         missing_res = self.client.delete(leave_url)
         self.assertEqual(missing_res.status_code, 404)
 
@@ -175,16 +172,13 @@ class MapEventsApiTests(TestCase):
             entry=self.entry, user=self.other_user
         )
 
-        # guest
         event = self.client.get(url).json()["events"][0]
         self.assertFalse(event["is_joined"])
 
-        # participant
         self.client.force_login(self.other_user)
         event = self.client.get(url).json()["events"][0]
         self.assertTrue(event["is_joined"])
 
-        # other user
         self.client.force_login(self.user)
         event = self.client.get(url).json()["events"][0]
         self.assertFalse(event["is_joined"])
@@ -194,16 +188,13 @@ class MapEventsApiTests(TestCase):
             "get_list_participant_map_event", kwargs={"entry_id": self.entry.id}
         )
 
-        # guest
         self.assertEqual(self.client.get(url).status_code, 401)
 
-        # no participants
         self.client.force_login(self.user)
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["participants"], [])
 
-        # one participant
         MapEntryParticipant.objects.create(
             entry=self.entry, user=self.other_user
         )
@@ -212,7 +203,6 @@ class MapEventsApiTests(TestCase):
         self.assertEqual(participants[0]["display_name"], "Joiner")
         self.assertNotIn("email", participants[0])
 
-        # event not exist
         missing = reverse(
             "get_list_participant_map_event", kwargs={"entry_id": uuid.uuid4()}
         )
@@ -266,7 +256,7 @@ class EventAnnouncementTests(TestCase):
     def sent_emails(self, mock_send):
         return sorted(mock_send.call_args.args[0])
 
-    @patch("map_events.notifications.send_announcement")
+    @patch("map_events.notifications.send_announcement", return_value=None)
     def test_new_event_emails_subscribers(self, mock_send):
         response = self.client.post(
             reverse("map-events"),
@@ -278,7 +268,7 @@ class EventAnnouncementTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(self.sent_emails(mock_send), ["sub@example.com"])
 
-    @patch("map_events.notifications.send_announcement")
+    @patch("map_events.notifications.send_announcement", return_value=None)
     def test_changed_event_emails_participants(self, mock_send):
         response = self.client.patch(
             f"/api/map/events/{self.entry.id}/",
@@ -288,7 +278,7 @@ class EventAnnouncementTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.sent_emails(mock_send), ["sub@example.com"])
 
-    @patch("map_events.notifications.send_announcement")
+    @patch("map_events.notifications.send_announcement", return_value=None)
     def test_cancelled_event_emails_participants(self, mock_send):
         response = self.client.delete(f"/api/map/events/{self.entry.id}/")
         self.assertEqual(response.status_code, 204)
@@ -301,3 +291,94 @@ class EventAnnouncementTests(TestCase):
         mock_thread.assert_called_once()
         self.assertTrue(mock_thread.call_args.kwargs["daemon"])
         mock_thread.return_value.start.assert_called_once()
+
+
+class AnnouncementStatusTests(TestCase):
+    def setUp(self):
+        self.creator = User.objects.create_user(
+            username="creator@example.com",
+            email="creator@example.com",
+            password="StrongPassword123!",
+            display_name="Creator",
+        )
+        self.other = User.objects.create_user(
+            username="other@example.com",
+            email="other@example.com",
+            password="StrongPassword123!",
+            display_name="Other",
+        )
+        self.entry = MapEntry.objects.create(
+            title="Meetup",
+            latitude="50.450000",
+            longitude="30.520000",
+            created_by=self.creator,
+        )
+        self.announcement = EventAnnouncement.objects.create(
+            entry=self.entry, subject="New event: Meetup"
+        )
+        self.detail_url = f"/api/map/events/{self.entry.id}/"
+
+    @patch("map_events.notifications.threading.Thread")
+    def test_send_saves_pending_status(self, _):
+        announcement = send_announcement(
+            ["a@example.com"], "Hi", "Text", entry=self.entry
+        )
+        self.assertEqual(announcement.status, EventAnnouncement.Status.PENDING)
+        self.assertEqual(announcement.entry, self.entry)
+
+    def test_no_emails_saves_nothing(self):
+        self.assertIsNone(send_announcement([], "Hi", "Text"))
+
+    @patch.dict("os.environ", {"MAILER_URL": "http://mailer:8080"})
+    @patch("map_events.notifications.urllib.request.urlopen")
+    def test_success_marks_sent(self, _):
+        _post_to_mailer(self.announcement.id, ["a@example.com"], "Hi", "Text")
+        self.announcement.refresh_from_db()
+        self.assertEqual(
+            self.announcement.status, EventAnnouncement.Status.SENT
+        )
+
+    @patch.dict("os.environ", {"MAILER_URL": "http://mailer:8080"})
+    @patch(
+        "map_events.notifications.urllib.request.urlopen",
+        side_effect=URLError("connection refused"),
+    )
+    def test_mailer_error_marks_failed(self, _):
+        _post_to_mailer(self.announcement.id, ["a@example.com"], "Hi", "Text")
+        self.announcement.refresh_from_db()
+        self.assertEqual(
+            self.announcement.status, EventAnnouncement.Status.FAILED
+        )
+        self.assertIn("connection refused", self.announcement.error)
+
+    @patch.dict("os.environ", {"MAILER_URL": ""})
+    def test_missing_mailer_url_marks_failed(self):
+        _post_to_mailer(self.announcement.id, ["a@example.com"], "Hi", "Text")
+        self.announcement.refresh_from_db()
+        self.assertEqual(
+            self.announcement.status, EventAnnouncement.Status.FAILED
+        )
+
+    def test_creator_sees_status(self):
+        self.announcement.status = EventAnnouncement.Status.FAILED
+        self.announcement.save()
+        self.client.force_login(self.creator)
+
+        detail = self.client.get(self.detail_url).json()
+        self.assertEqual(detail["announcement"]["status"], "failed")
+
+        events = self.client.get(reverse("map-events")).json()["events"]
+        self.assertEqual(events[0]["announcement"]["status"], "failed")
+
+    def test_others_do_not_see_status(self):
+        self.client.force_login(self.other)
+        self.assertIsNone(
+            self.client.get(self.detail_url).json()["announcement"]
+        )
+        events = self.client.get(reverse("map-events")).json()["events"]
+        self.assertIsNone(events[0]["announcement"])
+
+    def test_cancelled_announcement_is_kept(self):
+        self.entry.delete()
+        self.announcement.refresh_from_db()
+        self.assertIsNone(self.announcement.entry)
