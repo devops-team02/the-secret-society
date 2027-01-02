@@ -6,12 +6,12 @@ variable "region" {
 
 variable "sonar_instance_type" {
   type    = string
-  default = "c7i-flex.large"
+  default = "t3.medium"
 }
 
 variable "sonar_private_ip" {
   type        = string
-  description = "Static private IP for SonarQube in the app subnet"
+  description = "Static private IP for SonarQube"
   default     = "10.0.2.20"
 }
 
