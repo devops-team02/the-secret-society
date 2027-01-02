@@ -147,6 +147,8 @@ class AccountTests(TestCase):
         self.assertEqual(
             get_s3.return_value.delete_object.call_args.kwargs["Key"], key
         )
+
+
 DEV_SERVER = "http://localhost:5173"
 
 
