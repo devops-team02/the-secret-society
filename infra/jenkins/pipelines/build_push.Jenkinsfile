@@ -3,6 +3,10 @@ def services = ['backend', 'frontend', 'mailer', 'loadbalancer']
 pipeline {
     agent any
 
+    triggers {
+        githubPush()
+    }
+
     parameters {
         choice(name: 'SERVICE', choices: ['all', 'backend', 'frontend', 'mailer', 'loadbalancer'], description: 'Service to build and deploy')
         string(name: 'IMAGE_TAG', defaultValue: '', description: 'Image tag to build and deploy (defaults to Git commit SHA)')
