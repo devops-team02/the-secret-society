@@ -70,6 +70,11 @@ jobs:
       jobs.each { jobName, jobText ->
         pipelineJob(jobName) {
           description(jobText)
+          if (jobName == 'build_push') {
+            triggers {
+              githubPush()
+            }
+          }
           parameters {
             gitParameter {
               name('BRANCH')

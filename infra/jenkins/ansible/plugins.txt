@@ -18,3 +18,4 @@ git-parameter
 sonar
 github-branch-source
 htmlpublisher
+github
