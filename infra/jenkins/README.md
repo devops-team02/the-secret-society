@@ -17,38 +17,46 @@ Jenkins is configured only by code. Changes made in the Jenkins UI are lost when
 You need AWS CLI, the Session Manager plugin and access to our AWS account. If you don't have access, ask the team.
 
 Log in to AWS (PowerShell):
-```powershell
+~~~powershell
 aws login --profile secret-society --region eu-north-1
 $env:AWS_PROFILE = "secret-society"
-```
+~~~
 On macOS or Linux use `export AWS_PROFILE=secret-society` instead of the second line.
 
 ## Start and stop the servers
 Jenkins needs the NAT server to reach the internet, so start and stop them together:
-```powershell
+~~~powershell
 aws ec2 start-instances --region eu-north-1 --instance-ids i-07f6abad962e0b01a i-0f14afe90de190272
 aws ec2 stop-instances --region eu-north-1 --instance-ids i-07f6abad962e0b01a i-0f14afe90de190272
-```
+~~~
 `i-07f6abad962e0b01a` is NAT, `i-0f14afe90de190272` is Jenkins.
 Before you stop them, ask the team if anyone is using Jenkins.
 
 ## Open Jenkins
 1. Start the servers if they are stopped.
 2. Run this command and don't close the terminal:
-```powershell
+~~~powershell
 aws ssm start-session --region eu-north-1 --target i-0f14afe90de190272 --document-name AWS-StartPortForwardingSession --parameters "portNumber=8080,localPortNumber=8080"
-```
+~~~
 3. Open http://localhost:8080 and log in as `admin`. Ask the team for the password.
 
 ## Jobs
 
-| Job              | What it does                                                           | How it starts       |
-| ---------------- | ---------------------------------------------------------------------- | ------------------- |
-| `build_push`     | Builds images, scans them with Trivy and pushes them to ECR            | Manually            |
-| `sonar`          | Runs the SonarQube analysis for the branch in `BRANCH`                 | Manually            |
-| `sonar_check_pr` | Runs the SonarQube analysis for a pull request and can block the merge | From a pull request |
+| Job              | What it does                                                           | How it starts                               |
+| ---------------- | ---------------------------------------------------------------------- | ------------------------------------------- |
+| `build_push`     | Builds images, scans them with Trivy and pushes them to ECR            | Automatically on push to `main` or manually |
+| `sonar`          | Runs the SonarQube analysis for the branch in `BRANCH`                 | Manually                                    |
+| `sonar_check_pr` | Runs the SonarQube analysis for a pull request and can block the merge | From a pull request                         |
 
 The code of the jobs is in `infra/jenkins/pipelines`. Jenkins reads it from Git, so after changing it you don't need to update Jenkins.
+
+### GitHub webhook
+When code is pushed or merged to `main`, GitHub sends a webhook to Jenkins and `build_push` starts automatically.
+
+To make sure the webhook works for `build_push`:
+- The SCM **Branch Specifier** must be set to `*/main` (not a parameter like `${BRANCH}`).
+- The SCM **Credentials** must be set to `jenkins-token` so Jenkins can check for new commits on `main`.
+- If a commit was already built, Jenkins prints `No changes` and skips the build.
 
 ### Run build_push
 Open the job, click **Build with Parameters** and set:
@@ -71,27 +79,27 @@ To scan an image without pushing it, run `build_push` with `PUSH_TO_ECR` = `fals
 
 ### Scan an image manually on the server
 1. Connect to the server:
-```powershell
+~~~powershell
 aws ssm start-session --region eu-north-1 --target i-0f14afe90de190272
-```
+~~~
 2. Download the code and build the image:
-```bash
+~~~bash
 sudo -i
 git clone -b main https://github.com/devops-team02/the-secret-society.git /root/trivy-check
 docker build -t backend:trivy-check /root/trivy-check/backend
-```
+~~~
 3. Scan it:
-```bash
+~~~bash
 sudo -u jenkins -H sh -c 'cd "$HOME" && trivy image --image-src docker --scanners vuln --severity CRITICAL --exit-code 1 backend:trivy-check'
 echo $?
-```
+~~~
 `0` means there are no CRITICAL vulnerabilities. Another number means Trivy found them or the scan failed, read the output above.
 
 4. Delete the image and the code:
-```bash
+~~~bash
 docker rmi backend:trivy-check
 rm -rf /root/trivy-check
-```
+~~~
 
 ## Install or update Jenkins
 These steps run an Ansible playbook on the Jenkins server. It installs Jenkins, Docker, Trivy, AWS CLI and plugins, and creates the users and jobs.
@@ -108,60 +116,60 @@ These steps run an Ansible playbook on the Jenkins server. It installs Jenkins, 
 Run the steps one by one, don't paste them all at once.
 
 ### 1. Connect to the server
-```powershell
+~~~powershell
 aws ssm start-session --region eu-north-1 --target i-0f14afe90de190272
-```
+~~~
 All next commands run on the server.
 
 ### 2. Install Ansible and Git
-```bash
+~~~bash
 sudo -i
 apt-get update && apt-get install -y ansible git
-```
+~~~
 
 ### 3. Enter the password and the token
 Nothing is shown while you type. Don't use quotes, `$` or `\` in the password.
 On a working Jenkins enter the current password, otherwise it will be changed.
-```bash
+~~~bash
 read -rsp "Jenkins admin password: " JPW
-```
-```bash
+~~~
+~~~bash
 read -rsp "GitHub token: " JTOKEN
-```
+~~~
 
 ### 4. Save them to a temporary file
-```bash
+~~~bash
 umask 077
 cat > /root/jenkins-vars.json <<EOF
 {
-  "jenkins_admin_password": "$JPW",
-  "jenkins_token": "$JTOKEN",
-  "sonarqube_url": "http://10.0.2.20:9000"
+  "jenkins_admin_password": "$JPW",
+  "jenkins_token": "$JTOKEN",
+  "sonarqube_url": "http://10.0.2.20:9000"
 }
 EOF
 unset JPW JTOKEN
-```
+~~~
 
 ### 5. Download the code and run the playbook
-```bash
+~~~bash
 git clone -b main https://github.com/devops-team02/the-secret-society.git /root/secretsociety
 printf '[jenkins]\nlocalhost ansible_connection=local\n' > /root/inv.ini
 cd /root/secretsociety/infra/jenkins/ansible
 ansible-playbook -i /root/inv.ini jenkins.yml -e @/root/jenkins-vars.json
-```
+~~~
 It takes a few minutes. At the end you should see `failed=0`.
 
 ### 6. Delete the temporary files
 Do this even if the playbook failed, because the file has the password and the token:
-```bash
+~~~bash
 cd /root
 rm -rf /root/jenkins-vars.json /root/secretsociety /root/inv.ini
-```
+~~~
 
 ### 7. Check that Jenkins works
-```bash
+~~~bash
 systemctl is-active jenkins
-```
+~~~
 It should print `active`. Then open Jenkins, log in and check that the jobs are there.
 
 ### If something went wrong
@@ -173,12 +181,12 @@ It should print `active`. Then open Jenkins, log in and check that the jobs are 
 | Something else                                        | Ask the team                               |
 
 ## Files
-```text
+~~~text
 jenkins/
 |- ansible/
-|   |- jenkins.yml                 installs Jenkins and everything it needs
-|   |- plugins.txt                 list of plugins
-|   |- templates/jenkins.yaml.j2   Jenkins settings: admin user, theme, jobs
-|- pipelines/                      code of the jobs
-|- templates/                      design of the Trivy report
-```
+|   |- jenkins.yml                 installs Jenkins and everything it needs
+|   |- plugins.txt                 list of plugins
+|   |- templates/jenkins.yaml.j2   Jenkins settings: admin user, theme, jobs
+|- pipelines/                      code of the jobs
+|- templates/                      design of the Trivy report
+~~~
