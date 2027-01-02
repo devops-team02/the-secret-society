@@ -164,3 +164,16 @@ test('a failed delete shows the error and keeps the event', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Event not found')
   expect(screen.getByTitle(event.title)).toBeInTheDocument()
 })
+
+test('the author sees an error when announcement emails failed', async () => {
+  getMapEvents.mockResolvedValue({
+    events: [{ ...event, announcement: { status: 'failed', error: 'HTTP Error 500', created_at: '2026-12-30T10:00:00+00:00' } }],
+  })
+  await openEvent(author)
+  expect(screen.getByText(/Announcement emails were not sent/)).toBeInTheDocument()
+})
+
+test('no email error when there is no failed announcement', async () => {
+  await openEvent(author)
+  expect(screen.queryByText(/Announcement emails were not sent/)).not.toBeInTheDocument()
+})
