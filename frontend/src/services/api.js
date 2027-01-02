@@ -69,6 +69,31 @@ export function updateDisplayName(displayName) {
   return updateProfile({ display_name: displayName })
 }
 
+export async function uploadAvatar(file) {
+  const formData = new FormData()
+  formData.append('avatar', file)
+
+  let response
+  try {
+    response = await fetch(`${API_URL}/api/auth/avatar/`, {
+      method: 'POST',
+      body: formData,
+    })
+  } catch {
+    throw new Error('Could not reach the server. Please try again.')
+  }
+
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(data.error || 'Failed to upload avatar.')
+  }
+  return data
+}
+
+export function deleteAvatar() {
+  return request('/api/auth/avatar/', { method: 'DELETE' })
+}
+
 export function getMapEvents() {
   return request('/api/map/events/')
 }

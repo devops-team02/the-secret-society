@@ -3,7 +3,7 @@ import chevron from '../../assets/chevron.svg'
 import './UserMenu.css'
 import { logoutUser } from '../../services/api'
 
-export default function UserMenu({ name }) {
+export default function UserMenu({ name, avatarUrl }) {
   const [open, setOpen] = useState(false)
   const menuRef = useRef(null)
   const buttonRef = useRef(null)
@@ -46,7 +46,15 @@ export default function UserMenu({ name }) {
         onClick={() => setOpen(!open)}
       >
         <span className="user-name">{name}</span>
-        <span className="user-avatar" />
+        <span className="user-avatar">
+          {avatarUrl && (
+            <img
+              src={avatarUrl}
+              alt=""
+              style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+            />
+          )}
+        </span>
         <img className="user-chevron" src={chevron} alt="" />
       </button>
 

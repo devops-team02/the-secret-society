@@ -20,7 +20,7 @@ export default function HomePage() {
           <h1>The Secret Society</h1>
         </a>
         {user ? (
-          <UserMenu name={user.display_name} />
+          <UserMenu name={user.display_name} avatarUrl={user.avatar_url} />
         ) : (
           <nav className="auth-links">
             <a href="/login">Log in</a>
