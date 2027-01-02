@@ -119,6 +119,14 @@ CORS_ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 
+CORS_ALLOW_CREDENTIALS = True
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
 AUTH_USER_MODEL = "users.User"
 
 S3_ENDPOINT_URL = os.getenv("S3_ENDPOINT_URL") or None
