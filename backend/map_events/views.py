@@ -4,7 +4,6 @@ from decimal import Decimal, InvalidOperation
 from django.db.models import Count
 from django.http import HttpResponse, JsonResponse
 from django.utils.dateparse import parse_datetime
-from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from .models import MapEntry, MapEntryParticipant
@@ -45,7 +44,6 @@ def _serialize_entry(
     }
 
 
-@csrf_exempt
 @require_http_methods(["GET", "POST"])
 def map_events_list_create(request):
     if request.method == "GET":
@@ -162,7 +160,6 @@ def _is_joined(entry, user):
     )
 
 
-@csrf_exempt
 @require_http_methods(["GET", "PATCH", "DELETE"])
 def map_event_detail(request, entry_id):
     try:
@@ -210,7 +207,6 @@ def map_event_detail(request, entry_id):
     )
 
 
-@csrf_exempt
 @require_http_methods(["POST"])
 def join_map_event(request, entry_id):
     if not request.user.is_authenticated:
@@ -231,7 +227,6 @@ def join_map_event(request, entry_id):
     return JsonResponse(_serialize_entry(entry, is_joined=True), status=201)
 
 
-@csrf_exempt
 @require_http_methods(["DELETE"])
 def leave_map_event(request, entry_id):
     if not request.user.is_authenticated:
@@ -252,7 +247,6 @@ def leave_map_event(request, entry_id):
     return JsonResponse(_serialize_entry(entry), status=200)
 
 
-@csrf_exempt
 @require_http_methods(["GET"])
 def get_list_participant_map_event(request, entry_id):
     if not request.user.is_authenticated:
